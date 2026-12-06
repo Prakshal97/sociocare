@@ -1,0 +1,69 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+function csvEscape(value: string): string {
+  if (/[",\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+export async function GET(req: NextRequest) {
+  const date = req.nextUrl.searchParams.get("date");
+  if (!date) {
+    return NextResponse.json({ error: "date query param is required" }, { status: 400 });
+  }
+
+  const queueDay = await prisma.queueDay.findUnique({ where: { date } });
+  const tickets = queueDay
+    ? await prisma.ticket.findMany({
+        where: { queueDayId: queueDay.id },
+        orderBy: { number: "asc" },
+        include: { billing: true },
+      })
+    : [];
+
+  const header = [
+    "number",
+    "name",
+    "age",
+    "phone",
+    "location",
+    "previous_visit",
+    "whatsapp_opt_in",
+    "status",
+    "created_at",
+    "checked_in_at",
+    "completed_at",
+    "billing_amount",
+    "billing_method",
+  ];
+  const lines = [header.join(",")];
+  for (const t of tickets) {
+    lines.push(
+      [
+        String(t.number),
+        csvEscape(t.name),
+        String(t.age),
+        csvEscape(t.phone),
+        csvEscape(t.location || ""),
+        t.previousVisitAt ? t.previousVisitAt.toISOString().slice(0, 10) : "",
+        t.whatsappOptIn ? "yes" : "no",
+        t.status,
+        t.createdAt.toISOString(),
+        t.checkedInAt ? t.checkedInAt.toISOString() : "",
+        t.completedAt ? t.completedAt.toISOString() : "",
+        t.billing ? String(t.billing.amount) : "",
+        t.billing ? t.billing.method : "",
+      ].join(",")
+    );
+  }
+  const csv = lines.join("\n");
+
+  return new NextResponse(csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="sociocare-${date}.csv"`,
+    },
+  });
+}

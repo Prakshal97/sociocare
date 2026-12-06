@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { getOrCreateTodayQueueDay, nextTicketNumber } from "@/lib/queue";
+import { sendWhatsAppMessageInBackground } from "@/lib/whatsapp";
+
+const bodySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  age: z.coerce.number().int().min(0).max(130),
+  phone: z.string().trim().min(5).max(20),
+  location: z.string().trim().max(200).optional(),
+  previousVisitAt: z.string().trim().max(20).optional(),
+  whatsappOptIn: z.coerce.boolean().optional(),
+});
+
+export async function POST(req: NextRequest) {
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Please fill in all fields correctly." }, { status: 400 });
+  }
+  const { name, age, phone, location, previousVisitAt, whatsappOptIn } = parsed.data;
+
+  const queueDay = await getOrCreateTodayQueueDay();
+  const number = await nextTicketNumber(queueDay.id);
+  const ticket = await prisma.ticket.create({
+    data: {
+      number,
+      name,
+      age,
+      phone,
+      location: location || null,
+      previousVisitAt: previousVisitAt ? new Date(previousVisitAt) : null,
+      whatsappOptIn: whatsappOptIn ?? false,
+      queueDayId: queueDay.id,
+    },
+  });
+
+  if (ticket.whatsappOptIn) {
+    sendWhatsAppMessageInBackground(ticket, "APPOINTMENT");
+  }
+
+  return NextResponse.json({ ticketId: ticket.id, number: ticket.number });
+}

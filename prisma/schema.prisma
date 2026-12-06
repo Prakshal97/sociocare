@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TicketStatus {
+  WAITING
+  CHECKED_IN
+  COMPLETED
+  NO_SHOW
+}
+
+enum BillingMethod {
+  CASH
+  UPI
+}
+
+// One row per calendar day. A fresh QR code (encoding `token`) is issued
+// per day; scanning it links to /join/[date]/[token].
+model QueueDay {
+  id         String   @id @default(cuid())
+  date       String   @unique // "YYYY-MM-DD", clinic-local calendar day
+  token      String   @unique @default(cuid())
+  lastNumber Int      @default(0) // last ticket number handed out; incremented atomically
+  createdAt  DateTime @default(now())
+
+  tickets Ticket[]
+}
+
+model Ticket {
+  id          String       @id @default(cuid())
+  number      Int
+  name        String
+  age         Int
+  phone       String
+  location    String?
+  previousVisitAt DateTime?
+  whatsappOptIn   Boolean  @default(false)
+  status      TicketStatus @default(WAITING)
+  createdAt   DateTime     @default(now())
+  checkedInAt DateTime?
+  completedAt DateTime?
+
+  queueDay   QueueDay @relation(fields: [queueDayId], references: [id])
+  queueDayId String
+
+  prescription Prescription?
+  billing      Billing?
+  messages     WhatsAppMessage[]
+
+  @@unique([queueDayId, number])
+  @@index([queueDayId, status])
+}
+
+// One prescription per ticket (per visit). Medicines stored as JSON array
+// of { name, dosage, frequency, duration, instructions }.
+model Prescription {
+  id        String   @id @default(cuid())
+  diagnosis String?
+  notes     String?
+  medicines Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ticket   Ticket @relation(fields: [ticketId], references: [id])
+  ticketId String @unique
+}
+
+// Doctor-saved templates for common cases, so medicines don't need
+// retyping every time. Applied to a new/existing prescription on demand.
+model PrescriptionTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  diagnosis String?
+  medicines Json     @default("[]")
+  createdAt DateTime @default(now())
+}
+
+model Billing {
+  id       String        @id @default(cuid())
+  amount   Float
+  method   BillingMethod
+  paidAt   DateTime      @default(now())
+
+  ticket   Ticket @relation(fields: [ticketId], references: [id])
+  ticketId String @unique
+}
+
+enum WhatsAppMessageKind {
+  APPOINTMENT
+  FOLLOW_UP
+  REVIEW_REQUEST
+}
+
+enum WhatsAppMessageStatus {
+  SENT
+  FAILED
+  SKIPPED_NOT_CONFIGURED
+}
+
+// Log of every WhatsApp send attempt (for support/audit — provider is
+// swappable, see lib/whatsapp.ts).
+model WhatsAppMessage {
+  id        String                @id @default(cuid())
+  kind      WhatsAppMessageKind
+  status    WhatsAppMessageStatus
+  error     String?
+  createdAt DateTime              @default(now())
+
+  ticket   Ticket @relation(fields: [ticketId], references: [id])
+  ticketId String
+}

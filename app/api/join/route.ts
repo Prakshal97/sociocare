@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { nextTicketNumber, todayDateStr } from "@/lib/queue";
+import { sendWhatsAppMessageInBackground } from "@/lib/whatsapp";
+
+const bodySchema = z.object({
+  date: z.string(),
+  token: z.string(),
+  name: z.string().trim().min(1).max(100),
+  age: z.coerce.number().int().min(0).max(130),
+  phone: z.string().trim().min(5).max(20),
+  location: z.string().trim().max(200).optional(),
+  previousVisitAt: z.string().trim().max(20).optional(),
+  whatsappOptIn: z.coerce.boolean().optional(),
+});
+
+export async function POST(req: NextRequest) {
+  const json = await req.json().catch(() => null);
+  const parsed = bodySchema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Please fill in all fields correctly." }, { status: 400 });
+  }
+  const { date, token, name, age, phone, location, previousVisitAt, whatsappOptIn } = parsed.data;
+
+  if (date !== todayDateStr()) {
+    return NextResponse.json(
+      { error: "This QR code has expired. Please scan today's code at reception." },
+      { status: 410 }
+    );
+  }
+
+  const queueDay = await prisma.queueDay.findUnique({ where: { date } });
+  if (!queueDay || queueDay.token !== token) {
+    return NextResponse.json(
+      { error: "This QR code is invalid. Please scan today's code at reception." },
+      { status: 404 }
+    );
+  }
+
+  // If this patient already has a live ticket for today (matched on name + phone),
+  // send them back to it instead of handing out a second number. A ticket the
+  // admin marked No-show doesn't count, so re-registering after a no-show
+  // gets a fresh number at the back of the queue.
+  const existing = await prisma.ticket.findFirst({
+    where: {
+      queueDayId: queueDay.id,
+      phone,
+      name: { equals: name, mode: "insensitive" },
+      status: { not: "NO_SHOW" },
+    },
+    orderBy: { number: "desc" },
+  });
+  if (existing) {
+    return NextResponse.json({ ticketId: existing.id, number: existing.number });
+  }
+
+  const number = await nextTicketNumber(queueDay.id);
+  const ticket = await prisma.ticket.create({
+    data: {
+      number,
+      name,
+      age,
+      phone,
+      location: location || null,
+      previousVisitAt: previousVisitAt ? new Date(previousVisitAt) : null,
+      whatsappOptIn: whatsappOptIn ?? false,
+      queueDayId: queueDay.id,
+    },
+  });
+
+  if (ticket.whatsappOptIn) {
+    sendWhatsAppMessageInBackground(ticket, "APPOINTMENT");
+  }
+
+  return NextResponse.json({ ticketId: ticket.id, number: ticket.number });
+}
