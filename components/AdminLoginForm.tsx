@@ -49,7 +49,10 @@ export default function AdminLoginForm() {
           className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         />
         <p className="text-xs text-slate-400 mt-1.5">
-          Use the reception password for the front desk, or the doctor password for full access.
+          Use the <span className="font-medium text-slate-500">Receptionist Desk</span> password for
+          the front desk, or the <span className="font-medium text-slate-500">Doctor&apos;s Desk</span>{" "}
+          password for full access — prescriptions, exports, privacy log and settings require the
+          Doctor&apos;s Desk login.
         </p>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}

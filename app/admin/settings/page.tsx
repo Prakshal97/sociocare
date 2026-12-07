@@ -40,7 +40,10 @@ export default function SettingsPage() {
   if (forbidden) {
     return (
       <main className="p-4 sm:p-6 max-w-2xl mx-auto">
-        <p className="text-slate-500">Only the doctor login can change clinic settings.</p>
+        <p className="text-slate-500">
+          This page needs the <span className="font-medium text-slate-700">Doctor&apos;s Desk</span>{" "}
+          login. Log out and sign back in with the doctor password to change clinic settings.
+        </p>
       </main>
     );
   }

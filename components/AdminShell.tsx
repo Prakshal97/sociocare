@@ -13,6 +13,7 @@ import {
   HistoryIcon,
   LogoutIcon,
   MoreIcon,
+  LockIcon,
 } from "@/components/icons";
 import { onPendingCountChange } from "@/lib/reliableFetch";
 
@@ -59,7 +60,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     return <>{children}</>;
   }
 
-  const sidebarItems = SIDEBAR_NAV.filter((i) => !i.doctorOnly || role === "DOCTOR");
   const morePaths = ["/admin/history", "/admin/privacy", "/admin/settings"];
   const onMoreSection = morePaths.includes(pathname) || pathname === "/admin/more";
 
@@ -85,27 +85,44 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             </div>
           </div>
           {role && (
-            <span className="inline-block mt-3 text-xs font-medium px-2 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-100">
-              {role === "DOCTOR" ? "Doctor access" : "Reception access"}
+            <span
+              className={`inline-block mt-3 text-xs font-semibold px-2 py-1 rounded-full border ${
+                role === "DOCTOR"
+                  ? "bg-brand-600 text-white border-brand-600"
+                  : "bg-brand-50 text-brand-700 border-brand-100"
+              }`}
+            >
+              {role === "DOCTOR" ? "Doctor's Desk" : "Receptionist Desk"}
             </span>
           )}
         </div>
         <nav className="flex-1 p-3 space-y-1">
-          {sidebarItems.map((item) => {
+          {SIDEBAR_NAV.map((item) => {
             const active = pathname === item.href;
             const Icon = item.icon;
+            const locked = item.doctorOnly && role !== "DOCTOR";
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-brand-50"
+                  active
+                    ? "bg-brand-600 text-white"
+                    : locked
+                      ? "text-slate-400 hover:bg-slate-50"
+                      : "text-slate-600 hover:bg-brand-50"
                 }`}
               >
                 <Icon className="w-5 h-5 shrink-0" />
-                {item.label}
-                {item.href === "/admin/reminders" && pending > 0 && (
-                  <span className="ml-auto text-[10px] bg-amber-400 text-amber-900 rounded-full px-1.5">
+                <span className="flex-1">{item.label}</span>
+                {locked && (
+                  <span className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
+                    <LockIcon className="w-3.5 h-3.5" />
+                    Doctor&apos;s Desk
+                  </span>
+                )}
+                {!locked && item.href === "/admin/reminders" && pending > 0 && (
+                  <span className="text-[10px] bg-amber-400 text-amber-900 rounded-full px-1.5">
                     {pending}
                   </span>
                 )}

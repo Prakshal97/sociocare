@@ -126,8 +126,8 @@ export default function PrescriptionEditor({
     <div className="space-y-5">
       {!canEdit && (
         <p className="text-xs bg-amber-50 text-amber-800 border border-amber-200 rounded-lg px-3 py-2">
-          Reception view: you can upload a scanned/paper prescription and print, but only the doctor
-          login can write or edit the prescription itself.
+          Receptionist Desk view: you can upload a scanned/paper prescription and print, but writing
+          or editing the prescription itself needs the Doctor&apos;s Desk login.
         </p>
       )}
 
