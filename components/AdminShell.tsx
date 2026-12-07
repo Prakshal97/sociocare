@@ -47,6 +47,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
   const [clinicName, setClinicName] = useState<string | null>(null);
   const [clinicSlug, setClinicSlug] = useState<string | null>(null);
+  const [doctorName, setDoctorName] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         setRole(d.role);
         setClinicName(d.clinicName ?? null);
         setClinicSlug(d.clinicSlug ?? null);
+        setDoctorName(d.doctorName ?? null);
       })
       .catch(() => {});
   }, []);
@@ -90,18 +92,32 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               </p>
             </div>
           </div>
-          {clinicName && <p className="mt-3 text-sm font-medium text-slate-700 truncate">{clinicName}</p>}
-          {role && (
-            <span
-              className={`inline-block mt-3 text-xs font-semibold px-2 py-1 rounded-full border ${
-                role === "DOCTOR"
-                  ? "bg-brand-600 text-white border-brand-600"
-                  : "bg-brand-50 text-brand-700 border-brand-100"
-              }`}
-            >
-              {role === "DOCTOR" ? "Doctor's Desk" : "Receptionist Desk"}
-            </span>
-          )}
+          <div className="mt-4 pt-4 border-t border-dashed border-brand-200">
+            {clinicName ? (
+              <>
+                <p className="text-[15px] font-semibold text-slate-900 leading-tight truncate">{clinicName}</p>
+                {doctorName && (
+                  <p className="text-xs text-slate-500 leading-tight mt-0.5 truncate">{doctorName}</p>
+                )}
+              </>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="h-4 w-28 bg-slate-100 rounded animate-pulse" />
+                <div className="h-3 w-20 bg-slate-100 rounded animate-pulse" />
+              </div>
+            )}
+            {role && (
+              <span
+                className={`inline-block mt-2.5 text-xs font-semibold px-2 py-1 rounded-full border ${
+                  role === "DOCTOR"
+                    ? "bg-brand-600 text-white border-brand-600"
+                    : "bg-brand-50 text-brand-700 border-brand-100"
+                }`}
+              >
+                {role === "DOCTOR" ? "Doctor's Desk" : "Receptionist Desk"}
+              </span>
+            )}
+          </div>
         </div>
         <nav className="flex-1 p-3 space-y-1">
           {SIDEBAR_NAV.map((item) => {
@@ -157,8 +173,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               S
             </div>
             <div className="min-w-0">
-              <p className="font-semibold text-slate-900 text-sm leading-tight">SocioCare</p>
-              {clinicName && <p className="text-[11px] text-slate-500 leading-tight truncate">{clinicName}</p>}
+              <p className="font-semibold text-slate-900 text-sm leading-tight truncate">
+                {clinicName || "SocioCare"}
+              </p>
+              {doctorName && <p className="text-[11px] text-slate-500 leading-tight truncate">{doctorName}</p>}
             </div>
           </div>
           {role && (
