@@ -1,11 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import Link from "next/link";
 import PrescriptionEditor from "@/components/PrescriptionEditor";
+import { sessionFromHeaders } from "@/lib/session";
 
 export default async function PrescriptionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const ticket = await prisma.ticket.findUnique({ where: { id } });
+  const session = sessionFromHeaders(await headers());
+  if (!session) notFound();
+  // Scoped by clinicId — a ticket id from another clinic renders as a plain
+  // 404, exactly as if it didn't exist.
+  const ticket = await prisma.ticket.findUnique({ where: { id, clinicId: session.clinicId } });
   if (!ticket) notFound();
 
   return (

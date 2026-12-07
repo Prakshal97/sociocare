@@ -13,19 +13,29 @@ function isConfigured() {
 
 function buildMessageText(
   kind: WhatsAppMessageKind,
-  ticket: { name: string; number: number }
+  ticket: { name: string; number: number; clinic: { name: string } }
 ): string {
+  const clinicName = ticket.clinic.name;
   switch (kind) {
     case "APPOINTMENT":
-      return `Hi ${ticket.name}, you're token no. ${ticket.number} at SocioCare today. We'll see you soon!`;
+      return `Hi ${ticket.name}, you're token no. ${ticket.number} at ${clinicName} today. We'll see you soon!`;
     case "FOLLOW_UP":
-      return `Hi ${ticket.name}, this is a follow-up reminder from SocioCare. Please let us know how you're doing, or book your next visit.`;
+      return `Hi ${ticket.name}, this is a follow-up reminder from ${clinicName}. Please let us know how you're doing, or book your next visit.`;
     case "REVIEW_REQUEST":
       return GOOGLE_REVIEW_URL
-        ? `Hi ${ticket.name}, thank you for visiting SocioCare! If you have a moment, a Google review helps us a lot: ${GOOGLE_REVIEW_URL}`
-        : `Hi ${ticket.name}, thank you for visiting SocioCare! We'd love it if you could leave us a review.`;
+        ? `Hi ${ticket.name}, thank you for visiting ${clinicName}! If you have a moment, a Google review helps us a lot: ${GOOGLE_REVIEW_URL}`
+        : `Hi ${ticket.name}, thank you for visiting ${clinicName}! We'd love it if you could leave us a review.`;
   }
 }
+
+type MessageTicket = {
+  id: string;
+  name: string;
+  number: number;
+  phone: string;
+  clinicId: string;
+  clinic: { name: string };
+};
 
 /**
  * Sends a WhatsApp message via the Meta WhatsApp Cloud API and logs the
@@ -33,13 +43,10 @@ function buildMessageText(
  * (the add-on hasn't been configured yet), this silently records a
  * SKIPPED_NOT_CONFIGURED entry instead of failing the caller.
  */
-export async function sendWhatsAppMessage(
-  ticket: { id: string; name: string; number: number; phone: string },
-  kind: WhatsAppMessageKind
-): Promise<void> {
+export async function sendWhatsAppMessage(ticket: MessageTicket, kind: WhatsAppMessageKind): Promise<void> {
   if (!isConfigured()) {
     await prisma.whatsAppMessage.create({
-      data: { ticketId: ticket.id, kind, status: "SKIPPED_NOT_CONFIGURED" },
+      data: { ticketId: ticket.id, clinicId: ticket.clinicId, kind, status: "SKIPPED_NOT_CONFIGURED" },
     });
     return;
   }
@@ -66,12 +73,13 @@ export async function sendWhatsAppMessage(
       throw new Error(`Meta API ${res.status}: ${body.slice(0, 300)}`);
     }
     await prisma.whatsAppMessage.create({
-      data: { ticketId: ticket.id, kind, status: "SENT" },
+      data: { ticketId: ticket.id, clinicId: ticket.clinicId, kind, status: "SENT" },
     });
   } catch (err) {
     await prisma.whatsAppMessage.create({
       data: {
         ticketId: ticket.id,
+        clinicId: ticket.clinicId,
         kind,
         status: "FAILED",
         error: err instanceof Error ? err.message : String(err),
@@ -81,10 +89,7 @@ export async function sendWhatsAppMessage(
 }
 
 /** Fire-and-forget wrapper so a WhatsApp send never blocks or fails an API response. */
-export function sendWhatsAppMessageInBackground(
-  ticket: { id: string; name: string; number: number; phone: string },
-  kind: WhatsAppMessageKind
-): void {
+export function sendWhatsAppMessageInBackground(ticket: MessageTicket, kind: WhatsAppMessageKind): void {
   if (!ticket.phone) return;
   sendWhatsAppMessage(ticket, kind).catch(() => {
     // already logged inside sendWhatsAppMessage

@@ -2,13 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { computeNowServing, getOrCreateTodayQueueDay } from "@/lib/queue";
-import { maskPhone, roleFromHeaders } from "@/lib/session";
+import { maskPhone, sessionFromHeaders } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
-  const role = roleFromHeaders(req.headers);
-  const queueDay = await getOrCreateTodayQueueDay();
+  const session = sessionFromHeaders(req.headers);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { role, clinicId } = session;
+
+  const queueDay = await getOrCreateTodayQueueDay(clinicId);
   const rawTickets = await prisma.ticket.findMany({
-    where: { queueDayId: queueDay.id },
+    where: { queueDayId: queueDay.id, clinicId },
     orderBy: { number: "asc" },
     include: { billing: true, prescription: { select: { id: true } } },
   });

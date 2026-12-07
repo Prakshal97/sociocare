@@ -45,18 +45,24 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
   const router = useRouter();
   const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
+  const [clinicName, setClinicName] = useState<string | null>(null);
+  const [clinicSlug, setClinicSlug] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
     fetch("/api/admin/me")
       .then((r) => r.json())
-      .then((d) => setRole(d.role))
+      .then((d) => {
+        setRole(d.role);
+        setClinicName(d.clinicName ?? null);
+        setClinicSlug(d.clinicSlug ?? null);
+      })
       .catch(() => {});
   }, []);
 
   useEffect(() => onPendingCountChange(setPending), []);
 
-  if (pathname === "/admin/login") {
+  if (pathname.startsWith("/admin/login")) {
     return <>{children}</>;
   }
 
@@ -65,7 +71,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
+    router.push(clinicSlug ? `/admin/login/${clinicSlug}` : "/admin/login");
   }
 
   return (
@@ -84,6 +90,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               </p>
             </div>
           </div>
+          {clinicName && <p className="mt-3 text-sm font-medium text-slate-700 truncate">{clinicName}</p>}
           {role && (
             <span
               className={`inline-block mt-3 text-xs font-semibold px-2 py-1 rounded-full border ${
@@ -149,7 +156,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <div className="w-7 h-7 rounded-lg bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
               S
             </div>
-            <p className="font-semibold text-slate-900 text-sm leading-tight">SocioCare</p>
+            <div className="min-w-0">
+              <p className="font-semibold text-slate-900 text-sm leading-tight">SocioCare</p>
+              {clinicName && <p className="text-[11px] text-slate-500 leading-tight truncate">{clinicName}</p>}
+            </div>
           </div>
           {role && (
             <span

@@ -1,6 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { roleFromHeaders } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { sessionFromHeaders } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
-  return NextResponse.json({ role: roleFromHeaders(req.headers) });
+  const session = sessionFromHeaders(req.headers);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const clinic = await prisma.clinic.findUnique({
+    where: { id: session.clinicId },
+    select: { name: true, slug: true },
+  });
+  return NextResponse.json({
+    role: session.role,
+    clinicName: clinic?.name ?? null,
+    clinicSlug: clinic?.slug ?? null,
+  });
 }

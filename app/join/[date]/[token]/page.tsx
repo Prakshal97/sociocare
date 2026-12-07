@@ -9,9 +9,11 @@ export default async function JoinPage({
 }) {
   const { date, token } = await params;
 
-  const queueDay = await prisma.queueDay.findUnique({ where: { date } });
+  // token is globally unique across every clinic, so this alone is enough
+  // to resolve the right queue day without needing a clinic slug in the URL.
+  const queueDay = await prisma.queueDay.findUnique({ where: { token } });
   const isExpired = date !== todayDateStr();
-  const isValid = queueDay && queueDay.token === token && !isExpired;
+  const isValid = queueDay && queueDay.date === date && !isExpired;
 
   if (!isValid) {
     return (

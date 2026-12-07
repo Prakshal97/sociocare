@@ -1,10 +1,15 @@
 // Signed, stateless admin session tokens using HMAC-SHA256 via Web Crypto
 // (works in both the Edge middleware runtime and Node route handlers).
+//
+// Every session is scoped to exactly one clinic — there is no "global
+// admin" anymore. A token always carries clinicId alongside role, and
+// every protected route must use both.
 
 export const SESSION_COOKIE = "clinic_admin_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 export type Role = "RECEPTION" | "DOCTOR";
+export type Session = { clinicId: string; role: Role };
 
 function getSecret(): string {
   const secret = process.env.SESSION_SECRET;
@@ -38,15 +43,15 @@ async function hmac(data: string): Promise<ArrayBuffer> {
   return crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
 }
 
-export async function createSessionToken(role: Role): Promise<string> {
-  const payload = JSON.stringify({ role, exp: Date.now() + SESSION_TTL_MS });
+export async function createSessionToken(clinicId: string, role: Role): Promise<string> {
+  const payload = JSON.stringify({ clinicId, role, exp: Date.now() + SESSION_TTL_MS });
   const payloadB64 = toBase64Url(new TextEncoder().encode(payload));
   const sig = await hmac(payloadB64);
   return `${payloadB64}.${toBase64Url(sig)}`;
 }
 
-/** Verifies the token's signature and expiry, returning its role if valid. */
-export async function verifySessionToken(token: string | undefined | null): Promise<Role | null> {
+/** Verifies the token's signature and expiry, returning its clinic + role if valid. */
+export async function verifySessionToken(token: string | undefined | null): Promise<Session | null> {
   if (!token) return null;
   const [payloadB64, sigB64] = token.split(".");
   if (!payloadB64 || !sigB64) return null;
@@ -62,15 +67,16 @@ export async function verifySessionToken(token: string | undefined | null): Prom
     if (diff !== 0) return null;
     const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)));
     if (typeof payload.exp !== "number" || payload.exp <= Date.now()) return null;
-    return payload.role === "DOCTOR" ? "DOCTOR" : "RECEPTION";
+    if (typeof payload.clinicId !== "string" || !payload.clinicId) return null;
+    return { clinicId: payload.clinicId, role: payload.role === "DOCTOR" ? "DOCTOR" : "RECEPTION" };
   } catch {
     return null;
   }
 }
 
-/** Reads and verifies the session role from a Next.js cookies() store (server components/routes). */
-export async function getSessionRole(
+/** Reads and verifies the session from a Next.js cookies() store (server components/routes). */
+export async function getSession(
   cookieStore: { get(name: string): { value: string } | undefined }
-): Promise<Role | null> {
+): Promise<Session | null> {
   return verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
 }

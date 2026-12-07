@@ -1,35 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
 import { createSessionToken, SESSION_COOKIE, type Role } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
+  const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
   const password = body?.password;
 
-  if (typeof password !== "string" || !password) {
+  if (!slug || typeof password !== "string" || !password) {
     return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
   }
 
-  // ADMIN_PASSWORD is kept as an alias for the doctor password, so existing
-  // deployments that only set ADMIN_PASSWORD keep working as full-access.
-  const doctorPassword = process.env.DOCTOR_PASSWORD || process.env.ADMIN_PASSWORD;
-  const receptionPassword = process.env.RECEPTION_PASSWORD;
-
-  if (!doctorPassword) {
-    return NextResponse.json(
-      { error: "Server is missing DOCTOR_PASSWORD (or ADMIN_PASSWORD) configuration." },
-      { status: 500 }
-    );
+  const clinic = await prisma.clinic.findUnique({ where: { slug } });
+  if (!clinic) {
+    return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
   }
 
   let role: Role | null = null;
-  if (password === doctorPassword) role = "DOCTOR";
-  else if (receptionPassword && password === receptionPassword) role = "RECEPTION";
+  if (await bcrypt.compare(password, clinic.doctorPasswordHash)) role = "DOCTOR";
+  else if (await bcrypt.compare(password, clinic.receptionPasswordHash)) role = "RECEPTION";
 
   if (!role) {
     return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
   }
 
-  const token = await createSessionToken(role);
+  const token = await createSessionToken(clinic.id, role);
   const res = NextResponse.json({ ok: true, role });
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

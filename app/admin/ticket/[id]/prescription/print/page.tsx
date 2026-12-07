@@ -1,18 +1,20 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { sessionFromHeaders } from "@/lib/session";
 
 type Medicine = { name: string; dosage?: string; frequency?: string; duration?: string; instructions?: string };
 
 export default async function PrintPrescriptionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const ticket = await prisma.ticket.findUnique({ where: { id } });
+  const session = sessionFromHeaders(await headers());
+  if (!session) notFound();
+  // Scoped by clinicId — a ticket id from another clinic renders as a plain
+  // 404, exactly as if it didn't exist.
+  const ticket = await prisma.ticket.findUnique({ where: { id, clinicId: session.clinicId } });
   if (!ticket) notFound();
   const prescription = await prisma.prescription.findUnique({ where: { ticketId: id } });
-  const settings = await prisma.clinicSettings.upsert({
-    where: { id: "singleton" },
-    create: { id: "singleton" },
-    update: {},
-  });
+  const settings = await prisma.clinic.findUniqueOrThrow({ where: { id: session.clinicId } });
   const medicines: Medicine[] = (prescription?.medicines as Medicine[] | undefined) || [];
 
   return (
@@ -24,7 +26,7 @@ export default async function PrintPrescriptionPage({ params }: { params: Promis
       />
       <header className="flex items-start justify-between border-b-2 border-brand-600 pb-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-brand-700">{settings.clinicName}</h1>
+          <h1 className="text-2xl font-bold text-brand-700">{settings.name}</h1>
           {settings.doctorName && <p className="text-sm font-medium text-slate-700">{settings.doctorName}</p>}
           {settings.registrationNo && (
             <p className="text-xs text-slate-500">Reg. No: {settings.registrationNo}</p>

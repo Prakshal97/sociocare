@@ -19,32 +19,67 @@ enum BillingMethod {
   UPI
 }
 
-// One row per calendar day. A fresh QR code (encoding `token`) is issued
-// per day; scanning it links to /join/[date]/[token].
+// One row per tenant clinic on the SocioCare platform. Every other table
+// carries a clinicId and every query in the app is scoped to it — this is
+// the one and only boundary that keeps one clinic's patient data from ever
+// being visible to another.
+model Clinic {
+  id                    String   @id @default(cuid())
+  slug                  String   @unique // used in the staff login URL, e.g. /admin/login/isha-clinic
+  name                  String
+  doctorName            String?
+  registrationNo        String?
+  address               String?
+  doctorPasswordHash    String // bcrypt — never store plaintext
+  receptionPasswordHash String // bcrypt — never store plaintext
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  queueDays             QueueDay[]
+  tickets               Ticket[]
+  billings              Billing[]
+  prescriptions         Prescription[]
+  prescriptionTemplates PrescriptionTemplate[]
+  whatsAppMessages      WhatsAppMessage[]
+  auditLogs             AuditLog[]
+}
+
+// One row per calendar day, per clinic. A fresh QR code (encoding `token`)
+// is issued per day; scanning it links to /join/[date]/[token]. `token` is
+// globally unique, so the patient-facing join/ticket pages never need to
+// know or carry a clinic slug in the URL.
 model QueueDay {
   id         String   @id @default(cuid())
-  date       String   @unique // "YYYY-MM-DD", clinic-local calendar day
+  date       String   // "YYYY-MM-DD", clinic-local calendar day
   token      String   @unique @default(cuid())
   lastNumber Int      @default(0) // last ticket number handed out; incremented atomically
   createdAt  DateTime @default(now())
 
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
+
   tickets Ticket[]
+
+  @@unique([clinicId, date])
 }
 
 model Ticket {
-  id          String       @id @default(cuid())
-  number      Int
-  name        String
-  age         Int
-  phone       String
-  location    String?
+  id              String       @id @default(cuid())
+  number          Int
+  name            String
+  age             Int
+  phone           String
+  location        String?
   previousVisitAt DateTime?
-  whatsappOptIn   Boolean  @default(false)
-  consentGiven    Boolean  @default(false)
-  status      TicketStatus @default(WAITING)
-  createdAt   DateTime     @default(now())
-  checkedInAt DateTime?
-  completedAt DateTime?
+  whatsappOptIn   Boolean      @default(false)
+  consentGiven    Boolean      @default(false)
+  status          TicketStatus @default(WAITING)
+  createdAt       DateTime     @default(now())
+  checkedInAt     DateTime?
+  completedAt     DateTime?
+
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
 
   queueDay   QueueDay @relation(fields: [queueDayId], references: [id])
   queueDayId String
@@ -55,6 +90,8 @@ model Ticket {
 
   @@unique([queueDayId, number])
   @@index([queueDayId, status])
+  @@index([clinicId, phone])
+  @@index([clinicId, createdAt])
 }
 
 // One prescription per ticket (per visit). Medicines stored as JSON array
@@ -69,8 +106,13 @@ model Prescription {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
+
   ticket   Ticket @relation(fields: [ticketId], references: [id])
   ticketId String @unique
+
+  @@index([clinicId])
 }
 
 // Doctor-saved templates for common cases, so medicines don't need
@@ -81,16 +123,26 @@ model PrescriptionTemplate {
   diagnosis String?
   medicines Json     @default("[]")
   createdAt DateTime @default(now())
+
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
+
+  @@index([clinicId])
 }
 
 model Billing {
-  id       String        @id @default(cuid())
-  amount   Float
-  method   BillingMethod
-  paidAt   DateTime      @default(now())
+  id     String        @id @default(cuid())
+  amount Float
+  method BillingMethod
+  paidAt DateTime      @default(now())
+
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
 
   ticket   Ticket @relation(fields: [ticketId], references: [id])
   ticketId String @unique
+
+  @@index([clinicId])
 }
 
 enum WhatsAppMessageKind {
@@ -114,8 +166,13 @@ model WhatsAppMessage {
   error     String?
   createdAt DateTime              @default(now())
 
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
+
   ticket   Ticket @relation(fields: [ticketId], references: [id])
   ticketId String
+
+  @@index([clinicId])
 }
 
 enum AuditAction {
@@ -127,21 +184,17 @@ enum AuditAction {
 }
 
 // Immutable log of privacy-sensitive actions, shown on the /admin/privacy
-// page — every reveal, view or deletion is recorded with who and when.
+// page — every reveal, view or deletion is recorded with who, which
+// clinic, and when.
 model AuditLog {
   id        String      @id @default(cuid())
   action    AuditAction
   role      String
   detail    String?
   createdAt DateTime    @default(now())
-}
 
-// Singleton row holding the clinic/doctor letterhead details used on
-// printed prescriptions.
-model ClinicSettings {
-  id             String  @id @default("singleton")
-  clinicName     String  @default("SocioCare")
-  doctorName     String?
-  registrationNo String?
-  address        String?
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
+
+  @@index([clinicId, createdAt])
 }

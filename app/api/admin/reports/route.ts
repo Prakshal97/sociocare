@@ -1,18 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sessionFromHeaders } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
+  const session = sessionFromHeaders(req.headers);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { clinicId } = session;
+
   const days = Math.min(Number(req.nextUrl.searchParams.get("days")) || 14, 60);
 
   const queueDays = await prisma.queueDay.findMany({
+    where: { clinicId },
     orderBy: { date: "desc" },
     take: days,
     include: { tickets: { select: { phone: true, createdAt: true, status: true } } },
   });
 
-  // First-ever visit timestamp per phone, across all history, to tell new vs returning.
+  // First-ever visit timestamp per phone, scoped to this clinic's own
+  // history, to tell new vs returning. Never computed across clinics —
+  // two clinics sharing a patient's phone number must not affect each
+  // other's new/returning counts.
   const firstVisit = await prisma.ticket.groupBy({
     by: ["phone"],
+    where: { clinicId },
     _min: { createdAt: true },
   });
   const firstVisitByPhone = new Map(firstVisit.map((f) => [f.phone, f._min.createdAt?.getTime()]));

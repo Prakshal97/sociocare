@@ -1,16 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EyeIcon, EyeOffIcon } from "@/components/icons";
 
-export default function AdminLoginForm() {
+export default function AdminLoginForm({ slug }: { slug: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [clinicName, setClinicName] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/clinic/${slug}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setClinicName(d.name))
+      .catch(() => setNotFound(true));
+  }, [slug]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -19,7 +28,7 @@ export default function AdminLoginForm() {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ slug, password }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -30,13 +39,29 @@ export default function AdminLoginForm() {
     router.push(searchParams.get("next") || "/admin");
   }
 
+  if (notFound) {
+    return (
+      <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-6 space-y-2 border border-brand-100 text-center">
+        <h1 className="text-lg font-semibold text-red-600">Clinic not found</h1>
+        <p className="text-sm text-slate-500">
+          This login link isn&apos;t recognized. Double-check the link your clinic was given, or
+          contact SocioKraft.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-6 space-y-4 border border-brand-100">
       <div className="mx-auto w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl font-bold">
         S
       </div>
-      <h1 className="text-xl font-semibold text-center">SocioCare — Admin login</h1>
-      <p className="text-xs text-center uppercase tracking-wide text-brand-600 font-medium">By SocioKraft</p>
+      <div className="text-center">
+        <h1 className="text-xl font-semibold">{clinicName || "..."}</h1>
+        <p className="text-xs uppercase tracking-wide text-brand-600 font-medium mt-0.5">
+          Staff login &middot; SocioCare by SocioKraft
+        </p>
+      </div>
       <div>
         <label className="block text-sm font-medium mb-1" htmlFor="password">
           Password

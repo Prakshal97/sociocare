@@ -8,6 +8,11 @@ export type AuditAction =
   | "EXPORT_CSV"
   | "DELETE_PATIENT_DATA";
 
-export async function logAudit(action: AuditAction, role: Role, detail?: string): Promise<void> {
-  await prisma.auditLog.create({ data: { action, role, detail } });
+export async function logAudit(
+  action: AuditAction,
+  role: Role,
+  clinicId: string,
+  detail?: string
+): Promise<void> {
+  await prisma.auditLog.create({ data: { action, role, clinicId, detail } });
 }

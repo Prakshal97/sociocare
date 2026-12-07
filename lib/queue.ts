@@ -15,23 +15,25 @@ export function todayDateStr(): string {
   return `${map.year}-${map.month}-${map.day}`;
 }
 
-/** Finds today's QueueDay, creating it (with a fresh QR token) if it doesn't exist yet. */
-export async function getOrCreateTodayQueueDay() {
+/** Finds today's QueueDay for a clinic, creating it (with a fresh QR token) if it doesn't exist yet. */
+export async function getOrCreateTodayQueueDay(clinicId: string) {
   const date = todayDateStr();
-  const existing = await prisma.queueDay.findUnique({ where: { date } });
+  const existing = await prisma.queueDay.findUnique({ where: { clinicId_date: { clinicId, date } } });
   if (existing) return existing;
   try {
-    return await prisma.queueDay.create({ data: { date } });
+    return await prisma.queueDay.create({ data: { date, clinicId } });
   } catch {
     // Lost a create race to a concurrent request; the row now exists.
-    return prisma.queueDay.findUniqueOrThrow({ where: { date } });
+    return prisma.queueDay.findUniqueOrThrow({ where: { clinicId_date: { clinicId, date } } });
   }
 }
 
 /**
  * Atomically assigns the next sequential ticket number for a queue day.
  * Uses an atomic UPDATE ... RETURNING so concurrent submissions can never
- * be handed the same number.
+ * be handed the same number. Scoped by clinicId belongs to whoever already
+ * resolved queueDayId (via a clinic-scoped lookup above), so no extra
+ * clinic check is needed on this raw update.
  */
 export async function nextTicketNumber(queueDayId: string): Promise<number> {
   const rows = await prisma.$queryRaw<{ lastNumber: number }[]>`

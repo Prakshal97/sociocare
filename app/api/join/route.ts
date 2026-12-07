@@ -39,13 +39,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const queueDay = await prisma.queueDay.findUnique({ where: { date } });
-  if (!queueDay || queueDay.token !== token) {
+  // token is globally unique across every clinic on the platform, so this
+  // lookup alone identifies both the queue day and its clinic — the patient
+  // never needs to know or pass a clinic slug.
+  const queueDay = await prisma.queueDay.findUnique({ where: { token } });
+  if (!queueDay || queueDay.date !== date) {
     return NextResponse.json(
       { error: "This QR code is invalid. Please scan today's code at reception." },
       { status: 404 }
     );
   }
+  const clinicId = queueDay.clinicId;
 
   // If this patient already has a live ticket for today (matched on name + phone),
   // send them back to it instead of handing out a second number. A ticket the
@@ -76,7 +80,9 @@ export async function POST(req: NextRequest) {
       whatsappOptIn: whatsappOptIn ?? false,
       consentGiven: true,
       queueDayId: queueDay.id,
+      clinicId,
     },
+    include: { clinic: { select: { name: true } } },
   });
 
   if (ticket.whatsappOptIn) {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
-import { roleFromHeaders } from "@/lib/session";
+import { sessionFromHeaders } from "@/lib/session";
 
 const medicineSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -21,23 +21,33 @@ const bodySchema = z.object({
 });
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = sessionFromHeaders(req.headers);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { role, clinicId } = session;
+
   const { id } = await params;
-  const role = roleFromHeaders(req.headers);
+  const ticket = await prisma.ticket.findUnique({ where: { id, clinicId }, select: { id: true } });
+  if (!ticket) {
+    return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+  }
   const prescription = await prisma.prescription.findUnique({ where: { ticketId: id } });
-  await logAudit("VIEW_PRESCRIPTION", role, `ticketId=${id}`);
+  await logAudit("VIEW_PRESCRIPTION", role, clinicId, `ticketId=${id}`);
   return NextResponse.json({ prescription });
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = sessionFromHeaders(req.headers);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { role, clinicId } = session;
+
   const { id } = await params;
-  const role = roleFromHeaders(req.headers);
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check the prescription fields." }, { status: 400 });
   }
   const { diagnosis, notes, medicines, photoDataUrl, followUpDate } = parsed.data;
 
-  const ticket = await prisma.ticket.findUnique({ where: { id } });
+  const ticket = await prisma.ticket.findUnique({ where: { id, clinicId } });
   if (!ticket) {
     return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
   }
@@ -48,7 +58,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (role !== "DOCTOR") {
     const existing = await prisma.prescription.upsert({
       where: { ticketId: id },
-      create: { ticketId: id, photoDataUrl: photoDataUrl || null },
+      create: { ticketId: id, clinicId, photoDataUrl: photoDataUrl || null },
       update: { photoDataUrl: photoDataUrl || null },
     });
     return NextResponse.json({ ok: true, prescription: existing });
@@ -64,7 +74,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const prescription = await prisma.prescription.upsert({
     where: { ticketId: id },
-    create: { ticketId: id, ...data },
+    create: { ticketId: id, clinicId, ...data },
     update: data,
   });
 

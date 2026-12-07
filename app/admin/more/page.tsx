@@ -8,16 +8,20 @@ import { HistoryIcon, ShieldIcon, SettingsIcon, LogoutIcon, LockIcon, ChevronRig
 export default function MorePage() {
   const router = useRouter();
   const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
+  const [clinicSlug, setClinicSlug] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/admin/me")
       .then((r) => r.json())
-      .then((d) => setRole(d.role));
+      .then((d) => {
+        setRole(d.role);
+        setClinicSlug(d.clinicSlug ?? null);
+      });
   }, []);
 
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
+    router.push(clinicSlug ? `/admin/login/${clinicSlug}` : "/admin/login");
   }
 
   const isDoctor = role === "DOCTOR";
