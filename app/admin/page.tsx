@@ -2,10 +2,10 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import AddPatientForm from "@/components/AddPatientForm";
 import BillingButton from "@/components/BillingButton";
 import { reliableFetch } from "@/lib/reliableFetch";
+import { redirectIfUnauthorized } from "@/lib/adminFetch";
 
 type Ticket = {
   id: string;
@@ -38,7 +38,6 @@ const STATUS_STYLES: Record<Ticket["status"], string> = {
 };
 
 export default function AdminDashboard() {
-  const router = useRouter();
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"queue" | "no-show">("queue");
@@ -46,17 +45,17 @@ export default function AdminDashboard() {
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/today", { cache: "no-store" }).catch(() => null);
     if (!res) return; // transient network error; next poll retries
-    if (res.status === 401) {
-      router.push("/admin/login");
-      return;
-    }
+    if (redirectIfUnauthorized(res)) return;
     if (!res.ok) {
       setError("Failed to load today's queue.");
       return;
     }
-    setData(await res.json());
+    const json = await res.json();
+    setData((prev) =>
+      prev ? { ...json, qrDataUrl: json.qrDataUrl || prev.qrDataUrl } : json
+    );
     setError(null);
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     load();

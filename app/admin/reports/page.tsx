@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 type Row = { date: string; total: number; new: number; returning: number; noShow: number };
 
@@ -9,12 +10,11 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/admin/reports?days=14")
-      .then((r) => r.json())
-      .then((d) => {
-        setReport(d.report || []);
-        setLoading(false);
-      });
+    adminFetchJson<{ report: Row[] }>("/api/admin/reports?days=14").then((d) => {
+      if (!d) return;
+      setReport(d.report || []);
+      setLoading(false);
+    });
   }, []);
 
   const totals = report.reduce(

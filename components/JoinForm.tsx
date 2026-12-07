@@ -91,8 +91,11 @@ export default function JoinForm({ date, token }: { date: string; token: string 
             id="phone"
             required
             type="tel"
+            inputMode="numeric"
+            pattern="\+?\d{7,15}"
+            title="Enter a valid phone number (digits only)"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ""))}
             className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
             placeholder="9876543210"
           />

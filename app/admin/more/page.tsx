@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HistoryIcon, ShieldIcon, SettingsIcon, LogoutIcon, LockIcon, ChevronRightIcon } from "@/components/icons";
+import { adminFetchJson, rememberClinicSlug } from "@/lib/adminFetch";
 
 export default function MorePage() {
   const router = useRouter();
@@ -11,12 +12,14 @@ export default function MorePage() {
   const [clinicSlug, setClinicSlug] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/me")
-      .then((r) => r.json())
-      .then((d) => {
+    adminFetchJson<{ role: "RECEPTION" | "DOCTOR"; clinicSlug: string | null }>("/api/admin/me").then(
+      (d) => {
+        if (!d) return;
         setRole(d.role);
         setClinicSlug(d.clinicSlug ?? null);
-      });
+        rememberClinicSlug(d.clinicSlug ?? null);
+      }
+    );
   }, []);
 
   async function logout() {

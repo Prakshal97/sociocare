@@ -6,7 +6,7 @@
 // every protected route must use both.
 
 export const SESSION_COOKIE = "clinic_admin_session";
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const SESSION_TTL_MS = 16 * 60 * 60 * 1000; // 16 hours — covers a full clinic shift with buffer
 
 export type Role = "RECEPTION" | "DOCTOR";
 export type Session = { clinicId: string; role: Role };

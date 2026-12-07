@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SearchIcon, XIcon } from "@/components/icons";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 type Visit = {
   ticketId: string;
@@ -31,9 +32,9 @@ export default function PatientsPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/me")
-      .then((r) => r.json())
-      .then((d) => setRole(d.role));
+    adminFetchJson<{ role: "RECEPTION" | "DOCTOR" }>("/api/admin/me").then((d) => {
+      if (d) setRole(d.role);
+    });
   }, []);
 
   useEffect(() => {
@@ -42,9 +43,11 @@ export default function PatientsPage() {
       return;
     }
     const t = setTimeout(() => {
-      fetch(`/api/admin/patients/search?q=${encodeURIComponent(query.trim())}`)
-        .then((r) => r.json())
-        .then((d) => setPatients(d.patients || []));
+      adminFetchJson<{ patients: Patient[] }>(
+        `/api/admin/patients/search?q=${encodeURIComponent(query.trim())}`
+      ).then((d) => {
+        if (d) setPatients(d.patients || []);
+      });
     }, 300);
     return () => clearTimeout(t);
   }, [query]);

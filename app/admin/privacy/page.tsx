@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { redirectIfUnauthorized } from "@/lib/adminFetch";
 
 type LogEntry = { id: string; action: string; role: string; detail: string | null; createdAt: string };
 
@@ -18,6 +19,7 @@ export default function PrivacyPage() {
 
   useEffect(() => {
     fetch("/api/admin/audit").then(async (r) => {
+      if (redirectIfUnauthorized(r)) return;
       if (r.status === 403) {
         setForbidden(true);
         return;

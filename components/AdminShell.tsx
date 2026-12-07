@@ -16,6 +16,7 @@ import {
   LockIcon,
 } from "@/components/icons";
 import { onPendingCountChange } from "@/lib/reliableFetch";
+import { rememberClinicSlug } from "@/lib/adminFetch";
 
 type NavItem = {
   href: string;
@@ -58,6 +59,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         setClinicName(d.clinicName ?? null);
         setClinicSlug(d.clinicSlug ?? null);
         setDoctorName(d.doctorName ?? null);
+        rememberClinicSlug(d.clinicSlug ?? null);
       })
       .catch(() => {});
   }, []);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { reliableFetch } from "@/lib/reliableFetch";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 type Pending = { ticketId: string; name: string; date: string; completedAt: string | null; followUpDate: string | null };
 
@@ -12,13 +13,12 @@ export default function RemindersPage() {
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
 
   function load() {
-    fetch("/api/admin/reminders")
-      .then((r) => r.json())
-      .then((d) => {
-        setConfigured(d.configured);
-        setPending(d.pending || []);
-        setLoading(false);
-      });
+    adminFetchJson<{ configured: boolean; pending: Pending[] }>("/api/admin/reminders").then((d) => {
+      if (!d) return;
+      setConfigured(d.configured);
+      setPending(d.pending || []);
+      setLoading(false);
+    });
   }
 
   useEffect(load, []);

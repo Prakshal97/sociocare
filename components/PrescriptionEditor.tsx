@@ -3,9 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { reliableFetch } from "@/lib/reliableFetch";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 type Medicine = { name: string; dosage: string; frequency: string; duration: string; instructions: string };
 type Template = { id: string; name: string; diagnosis: string | null; medicines: Medicine[] };
+type PrescriptionData = {
+  diagnosis: string | null;
+  notes: string | null;
+  medicines: Medicine[];
+  photoDataUrl: string | null;
+  followUpDate: string | null;
+};
 
 const emptyMedicine: Medicine = { name: "", dosage: "", frequency: "", duration: "", instructions: "" };
 
@@ -15,6 +23,30 @@ function readFileAsDataUrl(file: File): Promise<string> {
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = reject;
     reader.readAsDataURL(file);
+  });
+}
+
+// Raw camera photos can be several MB, which is slow to upload on a clinic's
+// connection and risks exceeding the server's photoDataUrl size cap. Downscale
+// to a reasonable max dimension and re-encode as JPEG before storing it.
+function compressImage(dataUrl: string, maxDim = 1600, quality = 0.75): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
   });
 }
 
@@ -42,10 +74,11 @@ export default function PrescriptionEditor({
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/admin/ticket/${ticketId}/prescription`).then((r) => r.json()),
-      fetch(`/api/admin/prescription-templates`).then((r) => r.json()),
-      fetch(`/api/admin/me`).then((r) => r.json()),
+      adminFetchJson<{ prescription: PrescriptionData | null }>(`/api/admin/ticket/${ticketId}/prescription`),
+      adminFetchJson<{ templates: Template[] }>(`/api/admin/prescription-templates`),
+      adminFetchJson<{ role: "RECEPTION" | "DOCTOR" }>(`/api/admin/me`),
     ]).then(([p, t, me]) => {
+      if (!p || !t || !me) return;
       if (p.prescription) {
         setDiagnosis(p.prescription.diagnosis || "");
         setNotes(p.prescription.notes || "");
@@ -83,7 +116,8 @@ export default function PrescriptionEditor({
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const dataUrl = await readFileAsDataUrl(file);
+    const rawDataUrl = await readFileAsDataUrl(file);
+    const dataUrl = await compressImage(rawDataUrl).catch(() => rawDataUrl);
     setPhotoDataUrl(dataUrl);
     // Photo uploads (handwritten/paper prescriptions) are allowed for both
     // roles, so save immediately rather than waiting on the doctor-only save.

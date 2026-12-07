@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 type Settings = {
   clinicName: string;
@@ -16,9 +17,9 @@ export default function SettingsPage() {
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/settings")
-      .then((r) => r.json())
-      .then((d) => setSettings(d.settings));
+    adminFetchJson<{ settings: Settings }>("/api/admin/settings").then((d) => {
+      if (d) setSettings(d.settings);
+    });
   }, []);
 
   async function save() {

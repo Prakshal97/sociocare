@@ -8,7 +8,12 @@ import { sessionFromHeaders } from "@/lib/session";
 const bodySchema = z.object({
   name: z.string().trim().min(1).max(100),
   age: z.coerce.number().int().min(0).max(130),
-  phone: z.string().trim().min(5).max(20),
+  phone: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid phone number")
+    .max(15, "Enter a valid phone number")
+    .regex(/^\+?\d{7,15}$/, "Phone number must contain only digits"),
   location: z.string().trim().max(200).optional(),
   previousVisitAt: z.string().trim().max(20).optional(),
   whatsappOptIn: z.coerce.boolean().optional(),

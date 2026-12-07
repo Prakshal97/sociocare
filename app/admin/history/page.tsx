@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 type Ticket = {
   id: string;
@@ -20,25 +21,24 @@ export default function HistoryPage() {
   const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/me")
-      .then((r) => r.json())
-      .then((d) => setRole(d.role));
+    adminFetchJson<{ role: "RECEPTION" | "DOCTOR" }>("/api/admin/me").then((d) => {
+      if (d) setRole(d.role);
+    });
   }, []);
 
   useEffect(() => {
-    fetch("/api/admin/days")
-      .then((r) => r.json())
-      .then((d) => {
-        setDays(d.days);
-        if (d.days[0]) setSelected(d.days[0].date);
-      });
+    adminFetchJson<{ days: { date: string; ticketCount: number }[] }>("/api/admin/days").then((d) => {
+      if (!d) return;
+      setDays(d.days);
+      if (d.days[0]) setSelected(d.days[0].date);
+    });
   }, []);
 
   useEffect(() => {
     if (!selected) return;
-    fetch(`/api/admin/history?date=${selected}`)
-      .then((r) => r.json())
-      .then((d) => setTickets(d.tickets));
+    adminFetchJson<{ tickets: Ticket[] }>(`/api/admin/history?date=${selected}`).then((d) => {
+      if (d) setTickets(d.tickets);
+    });
   }, [selected]);
 
   return (

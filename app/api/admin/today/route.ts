@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { computeNowServing, getOrCreateTodayQueueDay } from "@/lib/queue";
 import { maskPhone, sessionFromHeaders } from "@/lib/session";
 
+// The join QR code is static for an entire queue day, but this route is
+// polled every few seconds by the live dashboard — regenerating the PNG on
+// every poll was pure wasted CPU. Cache it per queueDay so it's computed once.
+const qrCache = new Map<string, string>();
+
 export async function GET(req: NextRequest) {
   const session = sessionFromHeaders(req.headers);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -28,7 +33,11 @@ export async function GET(req: NextRequest) {
   const origin = forwardedHost ? `${forwardedProto}://${forwardedHost}` : req.nextUrl.origin;
 
   const joinUrl = new URL(`/join/${queueDay.date}/${queueDay.token}`, origin).toString();
-  const qrDataUrl = await QRCode.toDataURL(joinUrl, { margin: 1, width: 320 });
+  let qrDataUrl = qrCache.get(queueDay.id);
+  if (!qrDataUrl) {
+    qrDataUrl = await QRCode.toDataURL(joinUrl, { margin: 1, width: 320 });
+    qrCache.set(queueDay.id, qrDataUrl);
+  }
 
   const billingTotals = tickets.reduce(
     (acc, t) => {

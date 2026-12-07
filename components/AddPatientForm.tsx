@@ -68,8 +68,11 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
           <input
             required
             type="tel"
+            inputMode="numeric"
+            pattern="\+?\d{7,15}"
+            title="Enter a valid phone number (digits only)"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ""))}
             placeholder="9876543210"
             className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
