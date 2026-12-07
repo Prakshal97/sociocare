@@ -11,6 +11,7 @@ export default function JoinForm({ date, token }: { date: string; token: string 
   const [location, setLocation] = useState("");
   const [previousVisitAt, setPreviousVisitAt] = useState("");
   const [whatsappOptIn, setWhatsappOptIn] = useState(true);
+  const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -31,6 +32,7 @@ export default function JoinForm({ date, token }: { date: string; token: string 
           location,
           previousVisitAt,
           whatsappOptIn,
+          consentGiven,
         }),
       });
       const data = await res.json();
@@ -131,10 +133,23 @@ export default function JoinForm({ date, token }: { date: string; token: string 
           Send me appointment &amp; follow-up updates on WhatsApp
         </span>
       </label>
+      <label className="flex items-start gap-2 text-xs text-slate-500 border-t border-slate-100 pt-3">
+        <input
+          type="checkbox"
+          required
+          checked={consentGiven}
+          onChange={(e) => setConsentGiven(e.target.checked)}
+          className="mt-0.5 w-4 h-4 accent-brand-600"
+        />
+        <span>
+          I consent to SocioCare collecting and storing my details for clinic record-keeping,
+          as per the DPDP Act, 2023. I can request deletion of my data at any time.
+        </span>
+      </label>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || !consentGiven}
         className="w-full rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium py-2.5 disabled:opacity-60 transition-colors"
       >
         {submitting ? "Getting your number..." : "Get my number"}

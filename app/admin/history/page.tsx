@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 
 type Ticket = {
   id: string;
@@ -18,6 +17,13 @@ export default function HistoryPage() {
   const [days, setDays] = useState<{ date: string; ticketCount: number }[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/me")
+      .then((r) => r.json())
+      .then((d) => setRole(d.role));
+  }, []);
 
   useEffect(() => {
     fetch("/api/admin/days")
@@ -37,14 +43,9 @@ export default function HistoryPage() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
-      <header className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-wide text-brand-600 font-medium">SocioCare</p>
-          <h1 className="text-xl sm:text-2xl font-semibold">History &amp; export</h1>
-        </div>
-        <Link href="/admin" className="text-sm text-brand-700 underline underline-offset-2">
-          Back to dashboard
-        </Link>
+      <header>
+        <h1 className="text-xl sm:text-2xl font-semibold">History &amp; export</h1>
+        <p className="text-slate-500 text-sm">Browse any past day&apos;s patient list.</p>
       </header>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -59,7 +60,7 @@ export default function HistoryPage() {
             </option>
           ))}
         </select>
-        {selected && (
+        {selected && role === "DOCTOR" && (
           <a
             href={`/api/admin/export?date=${selected}`}
             className="text-sm px-3 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-center transition-colors"

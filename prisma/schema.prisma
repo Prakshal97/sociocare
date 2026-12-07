@@ -40,6 +40,7 @@ model Ticket {
   location    String?
   previousVisitAt DateTime?
   whatsappOptIn   Boolean  @default(false)
+  consentGiven    Boolean  @default(false)
   status      TicketStatus @default(WAITING)
   createdAt   DateTime     @default(now())
   checkedInAt DateTime?
@@ -59,12 +60,14 @@ model Ticket {
 // One prescription per ticket (per visit). Medicines stored as JSON array
 // of { name, dosage, frequency, duration, instructions }.
 model Prescription {
-  id        String   @id @default(cuid())
-  diagnosis String?
-  notes     String?
-  medicines Json     @default("[]")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String    @id @default(cuid())
+  diagnosis    String?
+  notes        String?
+  medicines    Json      @default("[]")
+  photoDataUrl String?   @db.Text
+  followUpDate DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   ticket   Ticket @relation(fields: [ticketId], references: [id])
   ticketId String @unique
@@ -113,4 +116,32 @@ model WhatsAppMessage {
 
   ticket   Ticket @relation(fields: [ticketId], references: [id])
   ticketId String
+}
+
+enum AuditAction {
+  VIEW_PHONE
+  VIEW_PATIENT_HISTORY
+  VIEW_PRESCRIPTION
+  EXPORT_CSV
+  DELETE_PATIENT_DATA
+}
+
+// Immutable log of privacy-sensitive actions, shown on the /admin/privacy
+// page — every reveal, view or deletion is recorded with who and when.
+model AuditLog {
+  id        String      @id @default(cuid())
+  action    AuditAction
+  role      String
+  detail    String?
+  createdAt DateTime    @default(now())
+}
+
+// Singleton row holding the clinic/doctor letterhead details used on
+// printed prescriptions.
+model ClinicSettings {
+  id             String  @id @default("singleton")
+  clinicName     String  @default("SocioCare")
+  doctorName     String?
+  registrationNo String?
+  address        String?
 }

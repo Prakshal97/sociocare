@@ -11,6 +11,7 @@ const bodySchema = z.object({
   location: z.string().trim().max(200).optional(),
   previousVisitAt: z.string().trim().max(20).optional(),
   whatsappOptIn: z.coerce.boolean().optional(),
+  consentGiven: z.coerce.boolean(),
 });
 
 export async function POST(req: NextRequest) {
@@ -18,7 +19,14 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please fill in all fields correctly." }, { status: 400 });
   }
-  const { name, age, phone, location, previousVisitAt, whatsappOptIn } = parsed.data;
+  const { name, age, phone, location, previousVisitAt, whatsappOptIn, consentGiven } = parsed.data;
+
+  if (!consentGiven) {
+    return NextResponse.json(
+      { error: "Please confirm the patient's consent before adding them." },
+      { status: 400 }
+    );
+  }
 
   const queueDay = await getOrCreateTodayQueueDay();
   const number = await nextTicketNumber(queueDay.id);
@@ -31,6 +39,7 @@ export async function POST(req: NextRequest) {
       location: location || null,
       previousVisitAt: previousVisitAt ? new Date(previousVisitAt) : null,
       whatsappOptIn: whatsappOptIn ?? false,
+      consentGiven: true,
       queueDayId: queueDay.id,
     },
   });

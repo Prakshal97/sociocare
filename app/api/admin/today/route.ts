@@ -2,14 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { computeNowServing, getOrCreateTodayQueueDay } from "@/lib/queue";
+import { maskPhone, roleFromHeaders } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
+  const role = roleFromHeaders(req.headers);
   const queueDay = await getOrCreateTodayQueueDay();
-  const tickets = await prisma.ticket.findMany({
+  const rawTickets = await prisma.ticket.findMany({
     where: { queueDayId: queueDay.id },
     orderBy: { number: "asc" },
     include: { billing: true, prescription: { select: { id: true } } },
   });
+  const tickets = rawTickets.map((t) => ({
+    ...t,
+    phone: role === "DOCTOR" ? t.phone : maskPhone(t.phone),
+  }));
 
   // Prefer forwarded headers: a reverse proxy/tunnel (e.g. cloudflared) often
   // rewrites the Host header to the local origin, which would otherwise bake

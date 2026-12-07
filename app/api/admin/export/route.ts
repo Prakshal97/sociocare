@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
+import { roleFromHeaders } from "@/lib/session";
 
 function csvEscape(value: string): string {
   if (/[",\n]/.test(value)) {
@@ -9,6 +11,13 @@ function csvEscape(value: string): string {
 }
 
 export async function GET(req: NextRequest) {
+  const role = roleFromHeaders(req.headers);
+  if (role !== "DOCTOR") {
+    return NextResponse.json(
+      { error: "Only the doctor login can export patient data." },
+      { status: 403 }
+    );
+  }
   const date = req.nextUrl.searchParams.get("date");
   if (!date) {
     return NextResponse.json({ error: "date query param is required" }, { status: 400 });
@@ -59,6 +68,8 @@ export async function GET(req: NextRequest) {
     );
   }
   const csv = lines.join("\n");
+
+  await logAudit("EXPORT_CSV", role, `date=${date}, rows=${tickets.length}`);
 
   return new NextResponse(csv, {
     headers: {

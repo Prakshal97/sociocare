@@ -1,0 +1,163 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  QueueIcon,
+  PatientsIcon,
+  ReportsIcon,
+  ReminderIcon,
+  ShieldIcon,
+  SettingsIcon,
+  HistoryIcon,
+  LogoutIcon,
+  MoreIcon,
+} from "@/components/icons";
+import { onPendingCountChange } from "@/lib/reliableFetch";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: (p: { className?: string }) => React.ReactNode;
+  doctorOnly?: boolean;
+};
+
+const SIDEBAR_NAV: NavItem[] = [
+  { href: "/admin", label: "Queue", icon: QueueIcon },
+  { href: "/admin/patients", label: "Patients", icon: PatientsIcon },
+  { href: "/admin/reminders", label: "Reminders", icon: ReminderIcon },
+  { href: "/admin/reports", label: "Reports", icon: ReportsIcon },
+  { href: "/admin/history", label: "History & export", icon: HistoryIcon },
+  { href: "/admin/privacy", label: "Privacy log", icon: ShieldIcon, doctorOnly: true },
+  { href: "/admin/settings", label: "Settings", icon: SettingsIcon, doctorOnly: true },
+];
+
+const MOBILE_PRIMARY: NavItem[] = [
+  { href: "/admin", label: "Queue", icon: QueueIcon },
+  { href: "/admin/patients", label: "Patients", icon: PatientsIcon },
+  { href: "/admin/reminders", label: "Reminders", icon: ReminderIcon },
+  { href: "/admin/reports", label: "Reports", icon: ReportsIcon },
+];
+
+export default function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
+  const [pending, setPending] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/admin/me")
+      .then((r) => r.json())
+      .then((d) => setRole(d.role))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => onPendingCountChange(setPending), []);
+
+  if (pathname === "/admin/login") {
+    return <>{children}</>;
+  }
+
+  const sidebarItems = SIDEBAR_NAV.filter((i) => !i.doctorOnly || role === "DOCTOR");
+  const morePaths = ["/admin/history", "/admin/privacy", "/admin/settings"];
+  const onMoreSection = morePaths.includes(pathname) || pathname === "/admin/more";
+
+  async function logout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.push("/admin/login");
+  }
+
+  return (
+    <div className="min-h-screen sm:flex">
+      {/* Desktop sidebar */}
+      <aside className="hidden sm:flex sm:flex-col w-60 shrink-0 bg-white border-r border-brand-100 min-h-screen">
+        <div className="p-5 border-b border-brand-100">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center text-sm font-bold">
+              S
+            </div>
+            <div>
+              <p className="font-semibold text-slate-900 leading-tight">SocioCare</p>
+              <p className="text-[10px] uppercase tracking-wide text-brand-600 font-medium leading-tight">
+                By SocioKraft
+              </p>
+            </div>
+          </div>
+          {role && (
+            <span className="inline-block mt-3 text-xs font-medium px-2 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-100">
+              {role === "DOCTOR" ? "Doctor access" : "Reception access"}
+            </span>
+          )}
+        </div>
+        <nav className="flex-1 p-3 space-y-1">
+          {sidebarItems.map((item) => {
+            const active = pathname === item.href;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-brand-50"
+                }`}
+              >
+                <Icon className="w-5 h-5 shrink-0" />
+                {item.label}
+                {item.href === "/admin/reminders" && pending > 0 && (
+                  <span className="ml-auto text-[10px] bg-amber-400 text-amber-900 rounded-full px-1.5">
+                    {pending}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="p-3 border-t border-brand-100">
+          <button
+            onClick={logout}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-500 hover:bg-brand-50 w-full"
+          >
+            <LogoutIcon className="w-5 h-5" />
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <div className="flex-1 min-w-0 pb-20 sm:pb-0">{children}</div>
+
+      {/* Mobile bottom nav: 4 primary tabs + More */}
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t border-brand-100 flex z-20">
+        {MOBILE_PRIMARY.map((item) => {
+          const active = pathname === item.href;
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium relative ${
+                active ? "text-brand-700" : "text-slate-400"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              {item.label}
+              {item.href === "/admin/reminders" && pending > 0 && (
+                <span className="absolute top-1 right-6 w-2 h-2 rounded-full bg-amber-500" />
+              )}
+            </Link>
+          );
+        })}
+        <Link
+          href="/admin/more"
+          className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
+            onMoreSection ? "text-brand-700" : "text-slate-400"
+          }`}
+        >
+          <MoreIcon className="w-5 h-5" />
+          More
+        </Link>
+      </nav>
+    </div>
+  );
+}

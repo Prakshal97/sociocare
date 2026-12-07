@@ -4,6 +4,8 @@
 export const SESSION_COOKIE = "clinic_admin_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
+export type Role = "RECEPTION" | "DOCTOR";
+
 function getSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET env var is not set");
@@ -36,30 +38,39 @@ async function hmac(data: string): Promise<ArrayBuffer> {
   return crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
 }
 
-export async function createSessionToken(): Promise<string> {
-  const payload = JSON.stringify({ exp: Date.now() + SESSION_TTL_MS });
+export async function createSessionToken(role: Role): Promise<string> {
+  const payload = JSON.stringify({ role, exp: Date.now() + SESSION_TTL_MS });
   const payloadB64 = toBase64Url(new TextEncoder().encode(payload));
   const sig = await hmac(payloadB64);
   return `${payloadB64}.${toBase64Url(sig)}`;
 }
 
-export async function verifySessionToken(token: string | undefined | null): Promise<boolean> {
-  if (!token) return false;
+/** Verifies the token's signature and expiry, returning its role if valid. */
+export async function verifySessionToken(token: string | undefined | null): Promise<Role | null> {
+  if (!token) return null;
   const [payloadB64, sigB64] = token.split(".");
-  if (!payloadB64 || !sigB64) return false;
+  if (!payloadB64 || !sigB64) return null;
   try {
     const expectedSig = await hmac(payloadB64);
     const expectedB64 = toBase64Url(expectedSig);
-    if (expectedB64.length !== sigB64.length) return false;
+    if (expectedB64.length !== sigB64.length) return null;
     // constant-time-ish comparison
     let diff = 0;
     for (let i = 0; i < expectedB64.length; i++) {
       diff |= expectedB64.charCodeAt(i) ^ sigB64.charCodeAt(i);
     }
-    if (diff !== 0) return false;
+    if (diff !== 0) return null;
     const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)));
-    return typeof payload.exp === "number" && payload.exp > Date.now();
+    if (typeof payload.exp !== "number" || payload.exp <= Date.now()) return null;
+    return payload.role === "DOCTOR" ? "DOCTOR" : "RECEPTION";
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Reads and verifies the session role from a Next.js cookies() store (server components/routes). */
+export async function getSessionRole(
+  cookieStore: { get(name: string): { value: string } | undefined }
+): Promise<Role | null> {
+  return verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
 }

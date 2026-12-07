@@ -9,6 +9,7 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
   const [location, setLocation] = useState("");
   const [previousVisitAt, setPreviousVisitAt] = useState("");
   const [whatsappOptIn, setWhatsappOptIn] = useState(true);
+  const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -19,7 +20,7 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
     const res = await fetch("/api/admin/add-patient", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, age, phone, location, previousVisitAt, whatsappOptIn }),
+      body: JSON.stringify({ name, age, phone, location, previousVisitAt, whatsappOptIn, consentGiven }),
     });
     setSubmitting(false);
     if (!res.ok) {
@@ -32,6 +33,7 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
     setPhone("");
     setLocation("");
     setPreviousVisitAt("");
+    setConsentGiven(false);
     onAdded();
   }
 
@@ -92,7 +94,7 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
         </div>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !consentGiven}
           className="w-full sm:w-auto rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 disabled:opacity-60 transition-colors"
         >
           {submitting ? "Adding..." : "Add patient"}
@@ -106,6 +108,16 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
           className="w-4 h-4 accent-brand-600"
         />
         Send WhatsApp updates to this patient
+      </label>
+      <label className="flex items-center gap-2 text-xs text-slate-600 font-medium">
+        <input
+          type="checkbox"
+          required
+          checked={consentGiven}
+          onChange={(e) => setConsentGiven(e.target.checked)}
+          className="w-4 h-4 accent-brand-600"
+        />
+        Patient has consented to SocioCare storing their details (DPDP Act)
       </label>
       {error && <p className="text-sm text-red-600">{error}</p>}
     </form>

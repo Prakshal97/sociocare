@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AddPatientForm from "@/components/AddPatientForm";
 import BillingButton from "@/components/BillingButton";
-import { onPendingCountChange, reliableFetch } from "@/lib/reliableFetch";
+import { reliableFetch } from "@/lib/reliableFetch";
 
 type Ticket = {
   id: string;
@@ -42,7 +42,6 @@ export default function AdminDashboard() {
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"queue" | "no-show">("queue");
-  const [pending, setPending] = useState(0);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/today", { cache: "no-store" }).catch(() => null);
@@ -65,8 +64,6 @@ export default function AdminDashboard() {
     return () => clearInterval(interval);
   }, [load]);
 
-  useEffect(() => onPendingCountChange(setPending), []);
-
   async function updateStatus(ticketId: string, status: Ticket["status"]) {
     await reliableFetch(`/api/admin/ticket/${ticketId}/status`, {
       method: "PATCH",
@@ -77,11 +74,6 @@ export default function AdminDashboard() {
 
   async function sendFollowUp(ticketId: string) {
     await reliableFetch(`/api/admin/ticket/${ticketId}/follow-up`, { method: "POST" });
-  }
-
-  async function logout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
   }
 
   if (error) {
@@ -97,30 +89,9 @@ export default function AdminDashboard() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-5xl mx-auto space-y-6 sm:space-y-8">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center text-sm font-bold">
-              S
-            </div>
-            <h1 className="text-xl sm:text-2xl font-semibold">SocioCare — Admin</h1>
-          </div>
-          <p className="text-slate-400 text-xs uppercase tracking-wide ml-10">By SocioKraft</p>
-          <p className="text-slate-500 text-sm ml-10">{data.date}</p>
-        </div>
-        <div className="flex items-center gap-4">
-          {pending > 0 && (
-            <span className="text-xs bg-amber-100 text-amber-800 rounded-full px-3 py-1 font-medium">
-              {pending} pending sync
-            </span>
-          )}
-          <Link href="/admin/history" className="text-sm text-brand-700 underline underline-offset-2">
-            History &amp; export
-          </Link>
-          <button onClick={logout} className="text-sm text-slate-500 underline underline-offset-2">
-            Log out
-          </button>
-        </div>
+      <header>
+        <h1 className="text-xl sm:text-2xl font-semibold">Today&apos;s queue</h1>
+        <p className="text-slate-500 text-sm">{data.date}</p>
       </header>
 
       <section className="grid grid-cols-3 gap-2 sm:gap-6">
@@ -220,6 +191,32 @@ export default function AdminDashboard() {
   );
 }
 
+function PhoneCell({ ticketId, phone }: { ticketId: string; phone: string }) {
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const isMasked = phone.includes("X");
+
+  async function reveal() {
+    const res = await fetch(`/api/admin/ticket/${ticketId}/reveal-phone`, { method: "POST" });
+    if (res.ok) {
+      const data = await res.json();
+      setRevealed(data.phone);
+    }
+  }
+
+  if (!isMasked || revealed) {
+    return <>{revealed || phone}</>;
+  }
+
+  return (
+    <span>
+      {phone}{" "}
+      <button onClick={reveal} className="text-brand-700 underline underline-offset-2 text-xs">
+        Reveal
+      </button>
+    </span>
+  );
+}
+
 function ActionButtons({
   ticket,
   updateStatus,
@@ -314,7 +311,7 @@ function TicketList({
               </span>
             </div>
             <div className="text-sm text-slate-500">
-              Age {t.age} &middot; {t.phone}
+              Age {t.age} &middot; <PhoneCell ticketId={t.id} phone={t.phone} />
               {t.location && <> &middot; {t.location}</>}
             </div>
             <ActionButtons
@@ -349,7 +346,9 @@ function TicketList({
                 {t.location && <span className="text-slate-400 text-xs block">{t.location}</span>}
               </td>
               <td className="p-3">{t.age}</td>
-              <td className="p-3">{t.phone}</td>
+              <td className="p-3">
+                <PhoneCell ticketId={t.id} phone={t.phone} />
+              </td>
               <td className="p-3">
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[t.status]}`}>
                   {t.status.replace("_", " ")}

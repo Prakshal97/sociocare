@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { reliableFetch } from "@/lib/reliableFetch";
 
@@ -9,6 +9,15 @@ type Template = { id: string; name: string; diagnosis: string | null; medicines:
 
 const emptyMedicine: Medicine = { name: "", dosage: "", frequency: "", duration: "", instructions: "" };
 
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function PrescriptionEditor({
   ticketId,
   patientName,
@@ -16,26 +25,38 @@ export default function PrescriptionEditor({
   ticketId: string;
   patientName: string;
 }) {
+  const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
   const [diagnosis, setDiagnosis] = useState("");
   const [notes, setNotes] = useState("");
+  const [followUpDate, setFollowUpDate] = useState("");
   const [medicines, setMedicines] = useState<Medicine[]>([{ ...emptyMedicine }]);
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [templateName, setTemplateName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const canEdit = role === "DOCTOR";
 
   useEffect(() => {
     Promise.all([
       fetch(`/api/admin/ticket/${ticketId}/prescription`).then((r) => r.json()),
       fetch(`/api/admin/prescription-templates`).then((r) => r.json()),
-    ]).then(([p, t]) => {
+      fetch(`/api/admin/me`).then((r) => r.json()),
+    ]).then(([p, t, me]) => {
       if (p.prescription) {
         setDiagnosis(p.prescription.diagnosis || "");
         setNotes(p.prescription.notes || "");
         if (p.prescription.medicines?.length) setMedicines(p.prescription.medicines);
+        setPhotoDataUrl(p.prescription.photoDataUrl || null);
+        if (p.prescription.followUpDate) {
+          setFollowUpDate(new Date(p.prescription.followUpDate).toISOString().slice(0, 10));
+        }
       }
       setTemplates(t.templates || []);
+      setRole(me.role);
       setLoading(false);
     });
   }, [ticketId]);
@@ -59,12 +80,26 @@ export default function PrescriptionEditor({
     setMedicines(t.medicines.length ? t.medicines : medicines);
   }
 
+  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await readFileAsDataUrl(file);
+    setPhotoDataUrl(dataUrl);
+    // Photo uploads (handwritten/paper prescriptions) are allowed for both
+    // roles, so save immediately rather than waiting on the doctor-only save.
+    await reliableFetch(`/api/admin/ticket/${ticketId}/prescription`, {
+      method: "PUT",
+      body: JSON.stringify({ diagnosis, notes, medicines, followUpDate, photoDataUrl: dataUrl }),
+    });
+    setSavedAt(new Date().toLocaleTimeString());
+  }
+
   async function save() {
     setSaving(true);
     const cleaned = medicines.filter((m) => m.name.trim());
     await reliableFetch(`/api/admin/ticket/${ticketId}/prescription`, {
       method: "PUT",
-      body: JSON.stringify({ diagnosis, notes, medicines: cleaned }),
+      body: JSON.stringify({ diagnosis, notes, medicines: cleaned, followUpDate, photoDataUrl }),
     });
     setSaving(false);
     setSavedAt(new Date().toLocaleTimeString());
@@ -89,7 +124,14 @@ export default function PrescriptionEditor({
 
   return (
     <div className="space-y-5">
-      {templates.length > 0 && (
+      {!canEdit && (
+        <p className="text-xs bg-amber-50 text-amber-800 border border-amber-200 rounded-lg px-3 py-2">
+          Reception view: you can upload a scanned/paper prescription and print, but only the doctor
+          login can write or edit the prescription itself.
+        </p>
+      )}
+
+      {canEdit && templates.length > 0 && (
         <div>
           <label className="block text-xs font-medium mb-1 text-slate-500">
             Load a saved template for a common case
@@ -113,8 +155,9 @@ export default function PrescriptionEditor({
         <label className="block text-xs font-medium mb-1 text-slate-500">Diagnosis</label>
         <input
           value={diagnosis}
+          disabled={!canEdit}
           onChange={(e) => setDiagnosis(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
           placeholder="e.g. Viral fever"
         />
       </div>
@@ -125,75 +168,118 @@ export default function PrescriptionEditor({
           <div key={i} className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-slate-50 rounded-lg p-3">
             <input
               value={m.name}
+              disabled={!canEdit}
               onChange={(e) => updateMedicine(i, "name", e.target.value)}
               placeholder="Medicine name"
-              className="col-span-2 sm:col-span-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
+              className="col-span-2 sm:col-span-1 rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
             />
             <input
               value={m.dosage}
+              disabled={!canEdit}
               onChange={(e) => updateMedicine(i, "dosage", e.target.value)}
               placeholder="Dosage"
-              className="rounded border border-slate-300 px-2 py-1.5 text-sm"
+              className="rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
             />
             <input
               value={m.frequency}
+              disabled={!canEdit}
               onChange={(e) => updateMedicine(i, "frequency", e.target.value)}
               placeholder="Frequency"
-              className="rounded border border-slate-300 px-2 py-1.5 text-sm"
+              className="rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
             />
             <input
               value={m.duration}
+              disabled={!canEdit}
               onChange={(e) => updateMedicine(i, "duration", e.target.value)}
               placeholder="Duration"
-              className="rounded border border-slate-300 px-2 py-1.5 text-sm"
+              className="rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
             />
             <div className="flex gap-1">
               <input
                 value={m.instructions}
+                disabled={!canEdit}
                 onChange={(e) => updateMedicine(i, "instructions", e.target.value)}
                 placeholder="Notes"
-                className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
+                className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
               />
-              <button
-                type="button"
-                onClick={() => removeMedicine(i)}
-                className="text-red-500 text-sm px-1"
-                aria-label="Remove medicine"
-              >
-                ×
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => removeMedicine(i)}
+                  className="text-red-500 text-sm px-1"
+                  aria-label="Remove medicine"
+                >
+                  ×
+                </button>
+              )}
             </div>
           </div>
         ))}
-        <button
-          type="button"
-          onClick={addMedicine}
-          className="text-sm text-brand-700 underline underline-offset-2"
-        >
-          + Add medicine
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={addMedicine}
+            className="text-sm text-brand-700 underline underline-offset-2"
+          >
+            + Add medicine
+          </button>
+        )}
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-medium mb-1 text-slate-500">Doctor&apos;s notes</label>
+          <textarea
+            value={notes}
+            disabled={!canEdit}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium mb-1 text-slate-500">
+            Follow-up date (creates a reminder)
+          </label>
+          <input
+            type="date"
+            value={followUpDate}
+            disabled={!canEdit}
+            onChange={(e) => setFollowUpDate(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50"
+          />
+        </div>
       </div>
 
       <div>
-        <label className="block text-xs font-medium mb-1 text-slate-500">Doctor&apos;s notes</label>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          rows={3}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+        <label className="block text-xs font-medium mb-1 text-slate-500">
+          Scanned / paper prescription photo (optional)
+        </label>
+        {photoDataUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoDataUrl} alt="Uploaded prescription" className="max-h-40 rounded-lg border border-slate-200 mb-2" />
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handlePhotoChange}
+          className="text-sm"
         />
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving}
-            className="rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 disabled:opacity-60 transition-colors"
-          >
-            {saving ? "Saving..." : "Save prescription"}
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving}
+              className="rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 disabled:opacity-60 transition-colors"
+            >
+              {saving ? "Saving..." : "Save prescription"}
+            </button>
+          )}
           <Link
             href={`/admin/ticket/${ticketId}/prescription/print`}
             target="_blank"
@@ -205,21 +291,23 @@ export default function PrescriptionEditor({
         {savedAt && <p className="text-xs text-slate-400">Saved at {savedAt}</p>}
       </div>
 
-      <div className="border-t border-slate-100 pt-4 flex flex-col sm:flex-row gap-2">
-        <input
-          value={templateName}
-          onChange={(e) => setTemplateName(e.target.value)}
-          placeholder={`Save as template (e.g. "${patientName}'s case name")`}
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
-        <button
-          type="button"
-          onClick={saveAsTemplate}
-          className="rounded-lg bg-slate-100 text-slate-700 text-sm font-medium px-4 py-2"
-        >
-          Save as template
-        </button>
-      </div>
+      {canEdit && (
+        <div className="border-t border-slate-100 pt-4 flex flex-col sm:flex-row gap-2">
+          <input
+            value={templateName}
+            onChange={(e) => setTemplateName(e.target.value)}
+            placeholder={`Save as template (e.g. "${patientName}'s case name")`}
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+          <button
+            type="button"
+            onClick={saveAsTemplate}
+            className="rounded-lg bg-slate-100 text-slate-700 text-sm font-medium px-4 py-2"
+          >
+            Save as template
+          </button>
+        </div>
+      )}
     </div>
   );
 }

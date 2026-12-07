@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
+import { roleFromHeaders } from "@/lib/session";
 
 const medicineSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -14,31 +16,56 @@ const bodySchema = z.object({
   diagnosis: z.string().trim().max(500).optional(),
   notes: z.string().trim().max(1000).optional(),
   medicines: z.array(medicineSchema).max(30).default([]),
+  photoDataUrl: z.string().max(3_000_000).optional().nullable(),
+  followUpDate: z.string().trim().max(20).optional().nullable(),
 });
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const role = roleFromHeaders(req.headers);
   const prescription = await prisma.prescription.findUnique({ where: { ticketId: id } });
+  await logAudit("VIEW_PRESCRIPTION", role, `ticketId=${id}`);
   return NextResponse.json({ prescription });
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const role = roleFromHeaders(req.headers);
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check the prescription fields." }, { status: 400 });
   }
-  const { diagnosis, notes, medicines } = parsed.data;
+  const { diagnosis, notes, medicines, photoDataUrl, followUpDate } = parsed.data;
 
   const ticket = await prisma.ticket.findUnique({ where: { id } });
   if (!ticket) {
     return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
   }
 
+  // Reception can only attach a scanned/paper prescription photo — clinical
+  // fields (diagnosis, medicines, notes, follow-up) are doctor-only, and any
+  // such values sent by a non-doctor session are ignored rather than trusted.
+  if (role !== "DOCTOR") {
+    const existing = await prisma.prescription.upsert({
+      where: { ticketId: id },
+      create: { ticketId: id, photoDataUrl: photoDataUrl || null },
+      update: { photoDataUrl: photoDataUrl || null },
+    });
+    return NextResponse.json({ ok: true, prescription: existing });
+  }
+
+  const data = {
+    diagnosis,
+    notes,
+    medicines,
+    photoDataUrl: photoDataUrl || null,
+    followUpDate: followUpDate ? new Date(followUpDate) : null,
+  };
+
   const prescription = await prisma.prescription.upsert({
     where: { ticketId: id },
-    create: { ticketId: id, diagnosis, notes, medicines },
-    update: { diagnosis, notes, medicines },
+    create: { ticketId: id, ...data },
+    update: data,
   });
 
   return NextResponse.json({ ok: true, prescription });

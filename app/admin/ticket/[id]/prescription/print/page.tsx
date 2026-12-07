@@ -8,6 +8,11 @@ export default async function PrintPrescriptionPage({ params }: { params: Promis
   const ticket = await prisma.ticket.findUnique({ where: { id } });
   if (!ticket) notFound();
   const prescription = await prisma.prescription.findUnique({ where: { ticketId: id } });
+  const settings = await prisma.clinicSettings.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton" },
+    update: {},
+  });
   const medicines: Medicine[] = (prescription?.medicines as Medicine[] | undefined) || [];
 
   return (
@@ -17,10 +22,14 @@ export default async function PrintPrescriptionPage({ params }: { params: Promis
           __html: `window.addEventListener('load', () => setTimeout(() => window.print(), 300));`,
         }}
       />
-      <header className="flex items-center justify-between border-b-2 border-brand-600 pb-4 mb-6">
+      <header className="flex items-start justify-between border-b-2 border-brand-600 pb-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-brand-700">SocioCare</h1>
-          <p className="text-xs text-slate-500">By SocioKraft</p>
+          <h1 className="text-2xl font-bold text-brand-700">{settings.clinicName}</h1>
+          {settings.doctorName && <p className="text-sm font-medium text-slate-700">{settings.doctorName}</p>}
+          {settings.registrationNo && (
+            <p className="text-xs text-slate-500">Reg. No: {settings.registrationNo}</p>
+          )}
+          {settings.address && <p className="text-xs text-slate-500">{settings.address}</p>}
         </div>
         <p className="text-sm text-slate-500">
           {new Date(prescription?.createdAt || Date.now()).toLocaleDateString()}
@@ -49,38 +58,62 @@ export default async function PrintPrescriptionPage({ params }: { params: Promis
         </section>
       )}
 
-      <section className="mb-6">
-        <p className="text-sm font-medium text-slate-500 mb-2">℞ Medicines</p>
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-slate-300 text-left">
-              <th className="py-1">Name</th>
-              <th className="py-1">Dosage</th>
-              <th className="py-1">Frequency</th>
-              <th className="py-1">Duration</th>
-              <th className="py-1">Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {medicines.map((m, i) => (
-              <tr key={i} className="border-b border-slate-100">
-                <td className="py-1.5 font-medium">{m.name}</td>
-                <td className="py-1.5">{m.dosage}</td>
-                <td className="py-1.5">{m.frequency}</td>
-                <td className="py-1.5">{m.duration}</td>
-                <td className="py-1.5">{m.instructions}</td>
+      {medicines.length > 0 && (
+        <section className="mb-6">
+          <p className="text-sm font-medium text-slate-500 mb-2">℞ Medicines</p>
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-slate-300 text-left">
+                <th className="py-1">Name</th>
+                <th className="py-1">Dosage</th>
+                <th className="py-1">Frequency</th>
+                <th className="py-1">Duration</th>
+                <th className="py-1">Notes</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+            </thead>
+            <tbody>
+              {medicines.map((m, i) => (
+                <tr key={i} className="border-b border-slate-100">
+                  <td className="py-1.5 font-medium">{m.name}</td>
+                  <td className="py-1.5">{m.dosage}</td>
+                  <td className="py-1.5">{m.frequency}</td>
+                  <td className="py-1.5">{m.duration}</td>
+                  <td className="py-1.5">{m.instructions}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {prescription?.photoDataUrl && (
+        <section className="mb-6">
+          <p className="text-sm font-medium text-slate-500 mb-2">Attached prescription</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={prescription.photoDataUrl} alt="Scanned prescription" className="max-w-full" />
+        </section>
+      )}
 
       {prescription?.notes && (
-        <section>
+        <section className="mb-6">
           <p className="text-sm font-medium text-slate-500">Notes</p>
           <p className="text-sm">{prescription.notes}</p>
         </section>
       )}
+
+      {prescription?.followUpDate && (
+        <section className="mb-6">
+          <p className="text-sm font-medium text-slate-500">Follow-up</p>
+          <p className="text-sm">{new Date(prescription.followUpDate).toLocaleDateString()}</p>
+        </section>
+      )}
+
+      <section className="mt-16 flex justify-end">
+        <div className="text-center">
+          <div className="border-t border-slate-400 w-48 mb-1" />
+          <p className="text-xs text-slate-500">Signature</p>
+        </div>
+      </section>
     </main>
   );
 }

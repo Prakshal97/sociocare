@@ -14,9 +14,9 @@ export async function middleware(req: NextRequest) {
   }
 
   const token = req.cookies.get(SESSION_COOKIE)?.value;
-  const valid = await verifySessionToken(token);
+  const role = await verifySessionToken(token);
 
-  if (!valid) {
+  if (!role) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -25,5 +25,9 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  return NextResponse.next();
+  // Forward the verified role to route handlers/pages via a request header,
+  // so they don't need to re-verify the cookie themselves.
+  const headers = new Headers(req.headers);
+  headers.set("x-session-role", role);
+  return NextResponse.next({ request: { headers } });
 }

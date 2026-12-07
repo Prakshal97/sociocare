@@ -13,6 +13,7 @@ const bodySchema = z.object({
   location: z.string().trim().max(200).optional(),
   previousVisitAt: z.string().trim().max(20).optional(),
   whatsappOptIn: z.coerce.boolean().optional(),
+  consentGiven: z.coerce.boolean(),
 });
 
 export async function POST(req: NextRequest) {
@@ -21,7 +22,15 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please fill in all fields correctly." }, { status: 400 });
   }
-  const { date, token, name, age, phone, location, previousVisitAt, whatsappOptIn } = parsed.data;
+  const { date, token, name, age, phone, location, previousVisitAt, whatsappOptIn, consentGiven } =
+    parsed.data;
+
+  if (!consentGiven) {
+    return NextResponse.json(
+      { error: "Please provide consent to store your details before continuing." },
+      { status: 400 }
+    );
+  }
 
   if (date !== todayDateStr()) {
     return NextResponse.json(
@@ -65,6 +74,7 @@ export async function POST(req: NextRequest) {
       location: location || null,
       previousVisitAt: previousVisitAt ? new Date(previousVisitAt) : null,
       whatsappOptIn: whatsappOptIn ?? false,
+      consentGiven: true,
       queueDayId: queueDay.id,
     },
   });

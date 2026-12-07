@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+type Visit = {
+  ticketId: string;
+  date: string;
+  number: number;
+  status: string;
+  billing: { amount: number; method: string } | null;
+  hasPrescription: boolean;
+};
+
+type Patient = {
+  phone: string;
+  name: string;
+  age: number;
+  location: string | null;
+  visitCount: number;
+  isReturning: boolean;
+  visits: Visit[];
+};
+
+export default function PatientsPage() {
+  const [query, setQuery] = useState("");
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/me")
+      .then((r) => r.json())
+      .then((d) => setRole(d.role));
+  }, []);
+
+  useEffect(() => {
+    if (query.trim().length < 3) {
+      setPatients([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      fetch(`/api/admin/patients/search?q=${encodeURIComponent(query.trim())}`)
+        .then((r) => r.json())
+        .then((d) => setPatients(d.patients || []));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  async function deletePatient(phone: string) {
+    if (!confirm(`Permanently delete all records for ${phone}? This cannot be undone.`)) return;
+    setDeleting(phone);
+    const res = await fetch("/api/admin/patients/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    });
+    setDeleting(null);
+    if (res.ok) {
+      setPatients((list) => list.filter((p) => p.phone !== phone));
+    } else {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error || "Failed to delete.");
+    }
+  }
+
+  return (
+    <main className="min-h-screen p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
+      <header>
+        <h1 className="text-xl sm:text-2xl font-semibold">Patients</h1>
+        <p className="text-slate-500 text-sm">Search by phone number or name to find visit history.</p>
+      </header>
+
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search phone number or name..."
+        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+        autoFocus
+      />
+
+      {query.trim().length >= 3 && patients.length === 0 && (
+        <p className="text-sm text-slate-400 text-center py-6">No matching patients found.</p>
+      )}
+
+      <div className="space-y-3">
+        {patients.map((p) => (
+          <div key={p.phone} className="bg-white rounded-2xl shadow-md border border-brand-100 overflow-hidden">
+            <button
+              onClick={() => setExpanded(expanded === p.phone ? null : p.phone)}
+              className="w-full flex items-center justify-between p-4 text-left"
+            >
+              <div>
+                <p className="font-semibold text-slate-800">
+                  {p.name}{" "}
+                  <span
+                    className={`ml-1 text-[10px] uppercase font-medium px-2 py-0.5 rounded-full ${
+                      p.isReturning ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"
+                    }`}
+                  >
+                    {p.isReturning ? "Returning" : "New"}
+                  </span>
+                </p>
+                <p className="text-sm text-slate-500">
+                  {p.phone} &middot; Age {p.age}
+                  {p.location && <> &middot; {p.location}</>}
+                </p>
+              </div>
+              <p className="text-xs text-slate-400">{p.visitCount} visit{p.visitCount !== 1 ? "s" : ""}</p>
+            </button>
+            {expanded === p.phone && (
+              <div className="border-t border-slate-100 divide-y divide-slate-100">
+                {p.visits.map((v) => (
+                  <div key={v.ticketId} className="p-4 flex items-center justify-between text-sm">
+                    <div>
+                      <p className="font-medium">
+                        {v.date} &middot; #{v.number}
+                      </p>
+                      <p className="text-slate-400 text-xs">
+                        {v.status.replace("_", " ")}
+                        {v.billing && ` · ₹${v.billing.amount} (${v.billing.method})`}
+                      </p>
+                    </div>
+                    {v.hasPrescription && (
+                      <Link
+                        href={`/admin/ticket/${v.ticketId}/prescription`}
+                        className="text-xs text-brand-700 underline underline-offset-2"
+                      >
+                        View Rx
+                      </Link>
+                    )}
+                  </div>
+                ))}
+                {role === "DOCTOR" && (
+                  <div className="p-4">
+                    <button
+                      onClick={() => deletePatient(p.phone)}
+                      disabled={deleting === p.phone}
+                      className="text-xs text-red-600 underline underline-offset-2 disabled:opacity-50"
+                    >
+                      {deleting === p.phone ? "Deleting..." : "Delete all records for this patient (DPDP erasure request)"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}
