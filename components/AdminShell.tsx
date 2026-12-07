@@ -167,9 +167,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen sm:min-h-0">
         {/* Mobile top bar — mirrors the desktop sidebar's branding/desk badge */}
-        <header className="sm:hidden sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-brand-100 px-4 py-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
+        <header className="sm:hidden sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-brand-100 px-4 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 shrink-0 rounded-lg bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
               S
             </div>
             <div className="min-w-0">
@@ -181,7 +181,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </div>
           {role && (
             <span
-              className={`text-[10px] font-semibold px-2 py-1 rounded-full border ${
+              className={`shrink-0 whitespace-nowrap text-[10px] font-semibold px-2 py-1 rounded-full border ${
                 role === "DOCTOR"
                   ? "bg-brand-600 text-white border-brand-600"
                   : "bg-brand-50 text-brand-700 border-brand-100"
