@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { SearchIcon, XIcon } from "@/components/icons";
 
 type Visit = {
   ticketId: string;
@@ -72,14 +73,32 @@ export default function PatientsPage() {
         <p className="text-slate-500 text-sm">Search by phone number or name to find visit history.</p>
       </header>
 
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search phone number or name..."
-        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-        autoFocus
-      />
+      <div className="sticky top-[52px] sm:top-0 z-10 -mx-4 sm:mx-0 px-4 sm:px-0 py-2 sm:py-0 bg-gradient-to-b from-slate-50 via-slate-50 to-transparent sm:bg-transparent">
+        <div className="relative">
+          <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search phone number or name..."
+            className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-10 py-3 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+            autoFocus
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600"
+            >
+              <XIcon className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
 
+      {query.trim().length > 0 && query.trim().length < 3 && (
+        <p className="text-sm text-slate-400 text-center py-6">Type at least 3 characters to search.</p>
+      )}
       {query.trim().length >= 3 && patients.length === 0 && (
         <p className="text-sm text-slate-400 text-center py-6">No matching patients found.</p>
       )}

@@ -61,9 +61,9 @@ export default function RemindersPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {pending.map((p) => (
-              <li key={p.ticketId} className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-slate-800">{p.name}</p>
+              <li key={p.ticketId} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-800 truncate">{p.name}</p>
                   <p className="text-xs text-slate-400">
                     Visited {p.date}
                     {p.followUpDate && ` · Follow-up due ${new Date(p.followUpDate).toLocaleDateString()}`}
@@ -72,7 +72,7 @@ export default function RemindersPage() {
                 <button
                   onClick={() => send(p.ticketId)}
                   disabled={!configured || sentIds.has(p.ticketId)}
-                  className="text-xs sm:text-sm px-3 py-2 rounded bg-brand-600 text-white disabled:opacity-40"
+                  className="w-full sm:w-auto shrink-0 text-sm px-3 py-2.5 rounded-lg bg-brand-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
                 >
                   {sentIds.has(p.ticketId) ? "Sent" : "Send reminder"}
                 </button>

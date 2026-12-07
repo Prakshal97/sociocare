@@ -67,7 +67,7 @@ export default function SettingsPage() {
           <input
             value={settings.clinicName}
             onChange={(e) => setSettings({ ...settings, clinicName: e.target.value })}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div>
@@ -76,7 +76,7 @@ export default function SettingsPage() {
             value={settings.doctorName || ""}
             onChange={(e) => setSettings({ ...settings, doctorName: e.target.value })}
             placeholder="Dr. Jane Doe, MBBS"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div>
@@ -85,7 +85,7 @@ export default function SettingsPage() {
             value={settings.registrationNo || ""}
             onChange={(e) => setSettings({ ...settings, registrationNo: e.target.value })}
             placeholder="MCI/XXXXX"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div>
@@ -94,7 +94,7 @@ export default function SettingsPage() {
             value={settings.address || ""}
             onChange={(e) => setSettings({ ...settings, address: e.target.value })}
             rows={2}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div className="flex items-center gap-3">

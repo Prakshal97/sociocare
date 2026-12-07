@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { HistoryIcon, ShieldIcon, SettingsIcon, LogoutIcon, LockIcon } from "@/components/icons";
+import { HistoryIcon, ShieldIcon, SettingsIcon, LogoutIcon, LockIcon, ChevronRightIcon } from "@/components/icons";
 
 export default function MorePage() {
   const router = useRouter();
@@ -40,16 +40,17 @@ export default function MorePage() {
       </header>
       <Link
         href="/admin/history"
-        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium"
+        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium active:scale-[0.98] transition-transform"
       >
-        <HistoryIcon className="w-5 h-5 text-brand-600" />
-        History &amp; export
+        <HistoryIcon className="w-5 h-5 text-brand-600 shrink-0" />
+        <span className="flex-1">History &amp; export</span>
+        <ChevronRightIcon className="w-4 h-4 text-slate-300 shrink-0" />
       </Link>
       <Link
         href="/admin/privacy"
-        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium"
+        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium active:scale-[0.98] transition-transform"
       >
-        <ShieldIcon className="w-5 h-5 text-brand-600" />
+        <ShieldIcon className="w-5 h-5 text-brand-600 shrink-0" />
         <span className="flex-1">Privacy log</span>
         {!isDoctor && (
           <span className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
@@ -57,12 +58,13 @@ export default function MorePage() {
             Doctor&apos;s Desk
           </span>
         )}
+        <ChevronRightIcon className="w-4 h-4 text-slate-300 shrink-0" />
       </Link>
       <Link
         href="/admin/settings"
-        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium"
+        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium active:scale-[0.98] transition-transform"
       >
-        <SettingsIcon className="w-5 h-5 text-brand-600" />
+        <SettingsIcon className="w-5 h-5 text-brand-600 shrink-0" />
         <span className="flex-1">Clinic settings</span>
         {!isDoctor && (
           <span className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
@@ -70,10 +72,11 @@ export default function MorePage() {
             Doctor&apos;s Desk
           </span>
         )}
+        <ChevronRightIcon className="w-4 h-4 text-slate-300 shrink-0" />
       </Link>
       <button
         onClick={logout}
-        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-red-600 font-medium w-full text-left"
+        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-red-600 font-medium w-full text-left active:scale-[0.98] transition-transform"
       >
         <LogoutIcon className="w-5 h-5" />
         Log out
