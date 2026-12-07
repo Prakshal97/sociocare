@@ -178,7 +178,7 @@ export default function PrescriptionEditor({
                 <button
                   type="button"
                   onClick={() => removeMedicine(i)}
-                  className="text-red-500 text-lg px-2"
+                  className="text-red-500 text-xl px-3 rounded-lg active:scale-95 transition-transform shrink-0"
                   aria-label="Remove medicine"
                 >
                   ×
@@ -265,12 +265,20 @@ export default function PrescriptionEditor({
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          capture="environment"
           onChange={handlePhotoChange}
-          className="text-sm"
+          className="hidden"
         />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="w-full sm:w-auto rounded-lg border border-dashed border-brand-300 bg-brand-50 text-brand-700 text-sm font-medium px-4 py-2.5 active:scale-95 transition-transform"
+        >
+          {photoDataUrl ? "Retake / replace photo" : "Take photo or upload"}
+        </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between sticky bottom-20 sm:static z-10 -mx-5 sm:mx-0 px-5 sm:px-0 py-3 sm:py-0 bg-white/95 backdrop-blur sm:bg-transparent border-t border-slate-100 sm:border-0 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.08)] sm:shadow-none">
         <div className="flex gap-2">
           {canEdit && (
             <button
