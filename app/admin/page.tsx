@@ -97,8 +97,15 @@ export default function AdminDashboard() {
       <section className="grid grid-cols-3 gap-2 sm:gap-6">
         <div className="bg-white rounded-2xl shadow-md p-3 sm:p-5 text-center border border-brand-100">
           <p className="text-slate-500 text-xs sm:text-sm mb-1">Now serving</p>
-          <p className="text-xl sm:text-4xl font-bold text-brand-700">
-            {data.nowServing ? `Token No. ${data.nowServing}` : "—"}
+          <p className="text-2xl sm:text-4xl font-bold text-brand-700 leading-tight">
+            {data.nowServing ? (
+              <>
+                <span className="sm:hidden">#{data.nowServing}</span>
+                <span className="hidden sm:inline">Token No. {data.nowServing}</span>
+              </>
+            ) : (
+              "—"
+            )}
           </p>
         </div>
         <div className="bg-white rounded-2xl shadow-md p-3 sm:p-5 text-center border border-brand-100">
@@ -236,21 +243,21 @@ function ActionButtons({
         <button
           onClick={() => updateStatus(ticket.id, "CHECKED_IN")}
           disabled={ticket.status === "CHECKED_IN"}
-          className="text-xs sm:text-sm py-2 px-2 rounded bg-green-600 text-white disabled:opacity-40"
+          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-green-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
         >
           Checked-in
         </button>
         <button
           onClick={() => updateStatus(ticket.id, "COMPLETED")}
           disabled={ticket.status === "COMPLETED"}
-          className="text-xs sm:text-sm py-2 px-2 rounded bg-slate-600 text-white disabled:opacity-40"
+          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-slate-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
         >
           Completed
         </button>
         <button
           onClick={() => updateStatus(ticket.id, "NO_SHOW")}
           disabled={ticket.status === "NO_SHOW"}
-          className="text-xs sm:text-sm py-2 px-2 rounded bg-red-600 text-white disabled:opacity-40"
+          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-red-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
         >
           No-show
         </button>
@@ -258,7 +265,7 @@ function ActionButtons({
       <div className={layout === "grid" ? "grid grid-cols-3 gap-2" : "flex gap-2"}>
         <Link
           href={`/admin/ticket/${ticket.id}/prescription`}
-          className={`text-xs sm:text-sm py-2 px-2 rounded text-center font-medium ${
+          className={`text-xs sm:text-sm py-2.5 px-2 rounded-lg text-center font-medium active:scale-95 transition-transform ${
             ticket.prescription ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
           }`}
         >
@@ -269,7 +276,7 @@ function ActionButtons({
           onClick={() => sendFollowUp(ticket.id)}
           disabled={!ticket.whatsappOptIn}
           title={!ticket.whatsappOptIn ? "Patient did not opt in to WhatsApp updates" : ""}
-          className="text-xs sm:text-sm py-2 px-2 rounded bg-slate-100 text-slate-600 disabled:opacity-40"
+          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-slate-100 text-slate-600 font-medium disabled:opacity-40 active:scale-95 transition-transform"
         >
           Follow-up
         </button>

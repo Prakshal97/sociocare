@@ -142,10 +142,35 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 min-w-0 pb-20 sm:pb-0">{children}</div>
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen sm:min-h-0">
+        {/* Mobile top bar — mirrors the desktop sidebar's branding/desk badge */}
+        <header className="sm:hidden sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-brand-100 px-4 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
+              S
+            </div>
+            <p className="font-semibold text-slate-900 text-sm leading-tight">SocioCare</p>
+          </div>
+          {role && (
+            <span
+              className={`text-[10px] font-semibold px-2 py-1 rounded-full border ${
+                role === "DOCTOR"
+                  ? "bg-brand-600 text-white border-brand-600"
+                  : "bg-brand-50 text-brand-700 border-brand-100"
+              }`}
+            >
+              {role === "DOCTOR" ? "Doctor's Desk" : "Receptionist Desk"}
+            </span>
+          )}
+        </header>
+        <div className="flex-1 pb-20 sm:pb-0">{children}</div>
+      </div>
 
       {/* Mobile bottom nav: 4 primary tabs + More */}
-      <nav className="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t border-brand-100 flex z-20">
+      <nav
+        className="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t border-brand-100 flex z-20"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
         {MOBILE_PRIMARY.map((item) => {
           const active = pathname === item.href;
           const Icon = item.icon;
@@ -153,21 +178,21 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <Link
               key={item.href}
               href={item.href}
-              className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium relative ${
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 min-h-[56px] text-[10px] font-medium relative ${
                 active ? "text-brand-700" : "text-slate-400"
               }`}
             >
               <Icon className="w-5 h-5" />
               {item.label}
               {item.href === "/admin/reminders" && pending > 0 && (
-                <span className="absolute top-1 right-6 w-2 h-2 rounded-full bg-amber-500" />
+                <span className="absolute top-1.5 right-7 w-2 h-2 rounded-full bg-amber-500" />
               )}
             </Link>
           );
         })}
         <Link
           href="/admin/more"
-          className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 min-h-[56px] text-[10px] font-medium ${
             onMoreSection ? "text-brand-700" : "text-slate-400"
           }`}
         >

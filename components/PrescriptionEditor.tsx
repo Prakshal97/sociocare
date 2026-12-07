@@ -165,54 +165,56 @@ export default function PrescriptionEditor({
       <div className="space-y-3">
         <p className="text-xs font-medium text-slate-500">Medicines</p>
         {medicines.map((m, i) => (
-          <div key={i} className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-slate-50 rounded-lg p-3">
-            <input
-              value={m.name}
-              disabled={!canEdit}
-              onChange={(e) => updateMedicine(i, "name", e.target.value)}
-              placeholder="Medicine name"
-              className="col-span-2 sm:col-span-1 rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
-            />
-            <input
-              value={m.dosage}
-              disabled={!canEdit}
-              onChange={(e) => updateMedicine(i, "dosage", e.target.value)}
-              placeholder="Dosage"
-              className="rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
-            />
-            <input
-              value={m.frequency}
-              disabled={!canEdit}
-              onChange={(e) => updateMedicine(i, "frequency", e.target.value)}
-              placeholder="Frequency"
-              className="rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
-            />
-            <input
-              value={m.duration}
-              disabled={!canEdit}
-              onChange={(e) => updateMedicine(i, "duration", e.target.value)}
-              placeholder="Duration"
-              className="rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
-            />
+          <div key={i} className="bg-slate-50 rounded-lg p-3 space-y-2">
             <div className="flex gap-1">
               <input
-                value={m.instructions}
+                value={m.name}
                 disabled={!canEdit}
-                onChange={(e) => updateMedicine(i, "instructions", e.target.value)}
-                placeholder="Notes"
-                className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100"
+                onChange={(e) => updateMedicine(i, "name", e.target.value)}
+                placeholder="Medicine name"
+                className="flex-1 rounded border border-slate-300 px-2.5 py-2 text-base sm:text-sm disabled:bg-slate-100"
               />
               {canEdit && (
                 <button
                   type="button"
                   onClick={() => removeMedicine(i)}
-                  className="text-red-500 text-sm px-1"
+                  className="text-red-500 text-lg px-2"
                   aria-label="Remove medicine"
                 >
                   ×
                 </button>
               )}
             </div>
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                value={m.dosage}
+                disabled={!canEdit}
+                onChange={(e) => updateMedicine(i, "dosage", e.target.value)}
+                placeholder="Dosage"
+                className="rounded border border-slate-300 px-2 py-2 text-base sm:text-sm disabled:bg-slate-100"
+              />
+              <input
+                value={m.frequency}
+                disabled={!canEdit}
+                onChange={(e) => updateMedicine(i, "frequency", e.target.value)}
+                placeholder="Frequency"
+                className="rounded border border-slate-300 px-2 py-2 text-base sm:text-sm disabled:bg-slate-100"
+              />
+              <input
+                value={m.duration}
+                disabled={!canEdit}
+                onChange={(e) => updateMedicine(i, "duration", e.target.value)}
+                placeholder="Duration"
+                className="rounded border border-slate-300 px-2 py-2 text-base sm:text-sm disabled:bg-slate-100"
+              />
+            </div>
+            <input
+              value={m.instructions}
+              disabled={!canEdit}
+              onChange={(e) => updateMedicine(i, "instructions", e.target.value)}
+              placeholder="Notes"
+              className="w-full rounded border border-slate-300 px-2.5 py-2 text-base sm:text-sm disabled:bg-slate-100"
+            />
           </div>
         ))}
         {canEdit && (
