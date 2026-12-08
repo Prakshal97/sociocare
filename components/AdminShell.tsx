@@ -49,6 +49,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [clinicName, setClinicName] = useState<string | null>(null);
   const [clinicSlug, setClinicSlug] = useState<string | null>(null);
   const [doctorName, setDoctorName] = useState<string | null>(null);
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         setClinicName(d.clinicName ?? null);
         setClinicSlug(d.clinicSlug ?? null);
         setDoctorName(d.doctorName ?? null);
+        setLogoDataUrl(d.logoDataUrl ?? null);
         rememberClinicSlug(d.clinicSlug ?? null);
       })
       .catch(() => {});
@@ -96,12 +98,22 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </div>
           <div className="mt-4 pt-4 border-t border-dashed border-brand-200">
             {clinicName ? (
-              <>
-                <p className="text-[15px] font-semibold text-slate-900 leading-tight truncate">{clinicName}</p>
-                {doctorName && (
-                  <p className="text-xs text-slate-500 leading-tight mt-0.5 truncate">{doctorName}</p>
-                )}
-              </>
+              <div className="flex items-center gap-2.5 min-w-0">
+                {logoDataUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={logoDataUrl}
+                    alt={`${clinicName} logo`}
+                    className="w-9 h-9 rounded-lg object-contain border border-slate-100 bg-white shrink-0"
+                  />
+                ) : null}
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold text-slate-900 leading-tight truncate">{clinicName}</p>
+                  {doctorName && (
+                    <p className="text-xs text-slate-500 leading-tight mt-0.5 truncate">{doctorName}</p>
+                  )}
+                </div>
+              </div>
             ) : (
               <div className="space-y-1.5">
                 <div className="h-4 w-28 bg-slate-100 rounded animate-pulse" />
@@ -171,9 +183,18 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         {/* Mobile top bar — mirrors the desktop sidebar's branding/desk badge */}
         <header className="sm:hidden sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-brand-100 px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 shrink-0 rounded-lg bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
-              S
-            </div>
+            {logoDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoDataUrl}
+                alt={`${clinicName || "Clinic"} logo`}
+                className="w-7 h-7 shrink-0 rounded-lg object-contain border border-slate-100 bg-white"
+              />
+            ) : (
+              <div className="w-7 h-7 shrink-0 rounded-lg bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
+                S
+              </div>
+            )}
             <div className="min-w-0">
               <p className="font-semibold text-slate-900 text-sm leading-tight truncate">
                 {clinicName || "SocioCare"}

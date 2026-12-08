@@ -9,12 +9,13 @@ export async function GET(req: NextRequest) {
   }
   const clinic = await prisma.clinic.findUnique({
     where: { id: session.clinicId },
-    select: { name: true, slug: true, doctorName: true },
+    select: { name: true, slug: true, doctorName: true, logoDataUrl: true },
   });
   return NextResponse.json({
     role: session.role,
     clinicName: clinic?.name ?? null,
     clinicSlug: clinic?.slug ?? null,
     doctorName: clinic?.doctorName ?? null,
+    logoDataUrl: clinic?.logoDataUrl ?? null,
   });
 }

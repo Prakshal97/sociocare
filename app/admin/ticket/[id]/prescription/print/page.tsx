@@ -25,13 +25,19 @@ export default async function PrintPrescriptionPage({ params }: { params: Promis
         }}
       />
       <header className="flex items-start justify-between border-b-2 border-brand-600 pb-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-700">{settings.name}</h1>
-          {settings.doctorName && <p className="text-sm font-medium text-slate-700">{settings.doctorName}</p>}
-          {settings.registrationNo && (
-            <p className="text-xs text-slate-500">Reg. No: {settings.registrationNo}</p>
+        <div className="flex items-start gap-3">
+          {settings.logoDataUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={settings.logoDataUrl} alt={`${settings.name} logo`} className="w-14 h-14 object-contain" />
           )}
-          {settings.address && <p className="text-xs text-slate-500">{settings.address}</p>}
+          <div>
+            <h1 className="text-2xl font-bold text-brand-700">{settings.name}</h1>
+            {settings.doctorName && <p className="text-sm font-medium text-slate-700">{settings.doctorName}</p>}
+            {settings.registrationNo && (
+              <p className="text-xs text-slate-500">Reg. No: {settings.registrationNo}</p>
+            )}
+            {settings.address && <p className="text-xs text-slate-500">{settings.address}</p>}
+          </div>
         </div>
         <p className="text-sm text-slate-500">
           {new Date(prescription?.createdAt || Date.now()).toLocaleDateString()}

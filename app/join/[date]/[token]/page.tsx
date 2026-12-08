@@ -15,6 +15,8 @@ export default async function JoinPage({
   const isExpired = date !== todayDateStr();
   const isValid = queueDay && queueDay.date === date && !isExpired;
 
+  const clinic = queueDay ? await prisma.clinic.findUnique({ where: { id: queueDay.clinicId } }) : null;
+
   if (!isValid) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">
@@ -33,7 +35,17 @@ export default async function JoinPage({
     <main className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-1">
-          <p className="text-xs uppercase tracking-wide text-brand-600 font-medium">SocioCare</p>
+          {clinic?.logoDataUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={clinic.logoDataUrl}
+              alt={`${clinic.name} logo`}
+              className="mx-auto w-14 h-14 object-contain rounded-xl mb-1"
+            />
+          )}
+          <p className="text-xs uppercase tracking-wide text-brand-600 font-medium">
+            {clinic?.name || "SocioCare"}
+          </p>
           <h1 className="text-2xl font-semibold">Join today&apos;s queue</h1>
           <p className="text-slate-500 text-sm">Fill in your details to get a token number.</p>
         </div>

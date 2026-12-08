@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { adminFetchJson } from "@/lib/adminFetch";
+import { readFileAsDataUrl, compressImage } from "@/lib/clientImage";
 
 type Settings = {
   clinicName: string;
   doctorName: string | null;
   registrationNo: string | null;
   address: string | null;
+  logoDataUrl: string | null;
 };
 
 export default function SettingsPage() {
@@ -15,12 +17,33 @@ export default function SettingsPage() {
   const [forbidden, setForbidden] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     adminFetchJson<{ settings: Settings }>("/api/admin/settings").then((d) => {
       if (d) setSettings(d.settings);
     });
   }, []);
+
+  async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !settings) return;
+    setLogoError(null);
+    try {
+      const rawDataUrl = await readFileAsDataUrl(file);
+      const dataUrl = await compressImage(rawDataUrl, 480, 0.85);
+      setSettings({ ...settings, logoDataUrl: dataUrl });
+    } catch {
+      setLogoError("Couldn't read that image. Try a different file.");
+    }
+  }
+
+  function removeLogo() {
+    if (!settings) return;
+    setSettings({ ...settings, logoDataUrl: null });
+    if (logoInputRef.current) logoInputRef.current.value = "";
+  }
 
   async function save() {
     if (!settings) return;
@@ -63,6 +86,52 @@ export default function SettingsPage() {
       </header>
 
       <section className="bg-white rounded-2xl shadow-md p-5 border border-brand-100 space-y-4">
+        <div>
+          <label className="block text-xs font-medium mb-1 text-slate-500">Clinic logo</label>
+          <div className="flex items-center gap-4">
+            {settings.logoDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={settings.logoDataUrl}
+                alt="Clinic logo"
+                className="w-16 h-16 rounded-xl object-contain border border-slate-200 bg-slate-50"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 text-xs text-center px-1">
+                No logo
+              </div>
+            )}
+            <div className="flex flex-col gap-1.5">
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleLogoChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => logoInputRef.current?.click()}
+                className="rounded-lg border border-dashed border-brand-300 bg-brand-50 text-brand-700 text-sm font-medium px-3 py-2 active:scale-95 transition-transform"
+              >
+                {settings.logoDataUrl ? "Replace logo" : "Upload logo"}
+              </button>
+              {settings.logoDataUrl && (
+                <button
+                  type="button"
+                  onClick={removeLogo}
+                  className="text-xs text-red-600 underline underline-offset-2 self-start"
+                >
+                  Remove logo
+                </button>
+              )}
+            </div>
+          </div>
+          {logoError && <p className="text-xs text-red-600 mt-1">{logoError}</p>}
+          <p className="text-xs text-slate-400 mt-1">
+            Shown in the admin sidebar, login page, and printed prescriptions. Click &quot;Save settings&quot; below to apply.
+          </p>
+        </div>
         <div>
           <label className="block text-xs font-medium mb-1 text-slate-500">Clinic name</label>
           <input

@@ -30,6 +30,7 @@ model Clinic {
   doctorName            String?
   registrationNo        String?
   address               String?
+  logoDataUrl           String? // base64 data URL, client-compressed before upload — same pattern as prescription photos
   doctorPasswordHash    String // bcrypt — never store plaintext
   receptionPasswordHash String // bcrypt — never store plaintext
   createdAt             DateTime @default(now())

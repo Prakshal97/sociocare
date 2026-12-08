@@ -8,21 +8,34 @@ const bodySchema = z.object({
   doctorName: z.string().trim().max(120).optional(),
   registrationNo: z.string().trim().max(60).optional(),
   address: z.string().trim().max(300).optional(),
+  // Omitted = leave the logo unchanged; null = remove it; a data URL = replace it.
+  // Client-side compression keeps this well under the cap, but it's enforced
+  // here too since this is a public write endpoint.
+  logoDataUrl: z.string().max(1_500_000).nullable().optional(),
 });
+
+function toSettings(clinic: {
+  name: string;
+  doctorName: string | null;
+  registrationNo: string | null;
+  address: string | null;
+  logoDataUrl: string | null;
+}) {
+  return {
+    clinicName: clinic.name,
+    doctorName: clinic.doctorName,
+    registrationNo: clinic.registrationNo,
+    address: clinic.address,
+    logoDataUrl: clinic.logoDataUrl,
+  };
+}
 
 export async function GET(req: NextRequest) {
   const session = sessionFromHeaders(req.headers);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const clinic = await prisma.clinic.findUniqueOrThrow({ where: { id: session.clinicId } });
-  return NextResponse.json({
-    settings: {
-      clinicName: clinic.name,
-      doctorName: clinic.doctorName,
-      registrationNo: clinic.registrationNo,
-      address: clinic.address,
-    },
-  });
+  return NextResponse.json({ settings: toSettings(clinic) });
 }
 
 export async function PUT(req: NextRequest) {
@@ -35,19 +48,11 @@ export async function PUT(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check the clinic details." }, { status: 400 });
   }
-  const { clinicName, doctorName, registrationNo, address } = parsed.data;
+  const { clinicName, doctorName, registrationNo, address, logoDataUrl } = parsed.data;
 
   const clinic = await prisma.clinic.update({
     where: { id: session.clinicId },
-    data: { name: clinicName, doctorName, registrationNo, address },
+    data: { name: clinicName, doctorName, registrationNo, address, logoDataUrl },
   });
-  return NextResponse.json({
-    ok: true,
-    settings: {
-      clinicName: clinic.name,
-      doctorName: clinic.doctorName,
-      registrationNo: clinic.registrationNo,
-      address: clinic.address,
-    },
-  });
+  return NextResponse.json({ ok: true, settings: toSettings(clinic) });
 }

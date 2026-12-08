@@ -8,6 +8,7 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [clinicName, setClinicName] = useState<string | null>(null);
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -17,7 +18,10 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
   useEffect(() => {
     fetch(`/api/clinic/${slug}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setClinicName(d.name))
+      .then((d) => {
+        setClinicName(d.name);
+        setLogoDataUrl(d.logoDataUrl ?? null);
+      })
       .catch(() => setNotFound(true));
   }, [slug]);
 
@@ -53,9 +57,18 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-6 space-y-4 border border-brand-100">
-      <div className="mx-auto w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl font-bold">
-        S
-      </div>
+      {logoDataUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={logoDataUrl}
+          alt={`${clinicName || "Clinic"} logo`}
+          className="mx-auto w-12 h-12 rounded-xl object-contain border border-slate-100"
+        />
+      ) : (
+        <div className="mx-auto w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl font-bold">
+          S
+        </div>
+      )}
       <div className="text-center">
         <h1 className="text-xl font-semibold">{clinicName || "..."}</h1>
         <p className="text-xs uppercase tracking-wide text-brand-600 font-medium mt-0.5">
