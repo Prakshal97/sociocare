@@ -3,11 +3,14 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { sessionFromHeaders } from "@/lib/session";
 
+// The GET side of this same route returns null (not undefined) for an unset
+// doctorName/registrationNo/address — nullable() must match that so sending
+// a settings object straight back unmodified doesn't fail validation.
 const bodySchema = z.object({
   clinicName: z.string().trim().min(1).max(120),
-  doctorName: z.string().trim().max(120).optional(),
-  registrationNo: z.string().trim().max(60).optional(),
-  address: z.string().trim().max(300).optional(),
+  doctorName: z.string().trim().max(120).nullable().optional(),
+  registrationNo: z.string().trim().max(60).nullable().optional(),
+  address: z.string().trim().max(300).nullable().optional(),
   // Omitted = leave the logo unchanged; null = remove it; a data URL = replace it.
   // Client-side compression keeps this well under the cap, but it's enforced
   // here too since this is a public write endpoint.
