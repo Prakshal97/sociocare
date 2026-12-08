@@ -270,7 +270,7 @@ export default function PlatformDashboard() {
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-900">{c.name}</div>
                     <div className="text-xs text-slate-400">/admin/login/{c.slug}</div>
-                    {c.doctorName && <div className="text-xs text-slate-400">Dr. {c.doctorName}</div>}
+                    {c.doctorName && <div className="text-xs text-slate-400">{c.doctorName}</div>}
                   </td>
                   <td className="px-4 py-3">
                     <span
