@@ -12,6 +12,11 @@ export function rememberClinicSlug(slug: string | null | undefined) {
   window.localStorage.setItem(SLUG_STORAGE_KEY, slug);
 }
 
+export function getRememberedClinicSlug(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(SLUG_STORAGE_KEY);
+}
+
 function redirectToLogin() {
   if (typeof window === "undefined") return;
   const slug = window.localStorage.getItem(SLUG_STORAGE_KEY);

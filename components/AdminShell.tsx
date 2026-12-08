@@ -16,7 +16,8 @@ import {
   LockIcon,
 } from "@/components/icons";
 import { onPendingCountChange } from "@/lib/reliableFetch";
-import { rememberClinicSlug } from "@/lib/adminFetch";
+import { rememberClinicSlug, getRememberedClinicSlug } from "@/lib/adminFetch";
+import OfflineSupport, { clearOfflineCache } from "@/components/OfflineSupport";
 
 type NavItem = {
   href: string;
@@ -62,6 +63,14 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           setClinicSlug(d.clinicSlug ?? null);
           setDoctorName(d.doctorName ?? null);
           setLogoDataUrl(d.logoDataUrl ?? null);
+          // The offline cache is keyed by URL, not by clinic — if this
+          // browser was previously logged into a *different* clinic, drop
+          // its cached data so a dropped connection right after switching
+          // clinics can never surface the old clinic's cached queue/reports.
+          const previousSlug = getRememberedClinicSlug();
+          if (d.clinicSlug && previousSlug && previousSlug !== d.clinicSlug) {
+            clearOfflineCache();
+          }
           rememberClinicSlug(d.clinicSlug ?? null);
         })
         .catch(() => {});
@@ -84,12 +93,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const onMoreSection = morePaths.includes(pathname) || pathname === "/admin/more";
 
   async function logout() {
+    clearOfflineCache();
     await fetch("/api/admin/logout", { method: "POST" });
     router.push(clinicSlug ? `/admin/login/${clinicSlug}` : "/admin/login");
   }
 
   return (
-    <div className="min-h-screen sm:flex">
+    <>
+      <OfflineSupport />
+      <div className="min-h-screen sm:flex">
       {/* Desktop sidebar */}
       <aside className="hidden sm:flex sm:flex-col w-60 shrink-0 bg-white border-r border-brand-100 min-h-screen">
         <div className="p-5 border-b border-brand-100">
@@ -259,6 +271,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           More
         </Link>
       </nav>
-    </div>
+      </div>
+    </>
   );
 }
