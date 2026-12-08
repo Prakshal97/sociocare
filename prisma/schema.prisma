@@ -3,8 +3,20 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Pooled (pgbouncer) endpoint — used for every normal query. Serverless
+  // functions open a fresh connection per invocation; without a pooler these
+  // pile up against Neon's direct-connection limit and add latency.
+  //
+  // Deliberately NOT using the `pgbouncer=true` query param: measured against
+  // this Neon project it made every query ~5x slower (1.1s+ vs ~220ms) with
+  // no observed correctness difference in a 30-query concurrent stress test.
+  // If prepared-statement errors ever show up in logs under heavier
+  // concurrency, re-add it and accept the latency trade-off.
+  url       = env("DATABASE_URL")
+  // Unpooled endpoint — schema migrations (prisma db push/migrate) need a
+  // direct connection, since pgbouncer's transaction mode can't run them.
+  directUrl = env("DIRECT_URL")
 }
 
 enum TicketStatus {
