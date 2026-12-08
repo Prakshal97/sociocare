@@ -24,7 +24,6 @@ type Ticket = {
 type TodayData = {
   date: string;
   joinUrl: string;
-  qrDataUrl: string;
   nowServing: number;
   tickets: Ticket[];
   billingTotals: { total: number; cash: number; upi: number };
@@ -39,6 +38,7 @@ const STATUS_STYLES: Record<Ticket["status"], string> = {
 
 export default function AdminDashboard() {
   const [data, setData] = useState<TodayData | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"queue" | "no-show">("queue");
 
@@ -50,10 +50,7 @@ export default function AdminDashboard() {
       setError("Failed to load today's queue.");
       return;
     }
-    const json = await res.json();
-    setData((prev) =>
-      prev ? { ...json, qrDataUrl: json.qrDataUrl || prev.qrDataUrl } : json
-    );
+    setData(await res.json());
     setError(null);
   }, []);
 
@@ -62,6 +59,17 @@ export default function AdminDashboard() {
     const interval = setInterval(load, 4000);
     return () => clearInterval(interval);
   }, [load]);
+
+  useEffect(() => {
+    // The QR code is static for the whole queue day — fetched once here
+    // instead of on every 4-second poll, which used to re-send it every time.
+    fetch("/api/admin/today/qr", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setQrDataUrl(d.qrDataUrl);
+      })
+      .catch(() => {});
+  }, []);
 
   async function updateStatus(ticketId: string, status: Ticket["status"]) {
     await reliableFetch(`/api/admin/ticket/${ticketId}/status`, {
@@ -196,8 +204,12 @@ export default function AdminDashboard() {
       </section>
 
       <section className="order-6 sm:order-4 bg-white rounded-2xl shadow-md p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 sm:gap-5 border border-brand-100">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={data.qrDataUrl} alt="Today's queue QR code" className="w-32 h-32 sm:w-40 sm:h-40 shrink-0" />
+        {qrDataUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={qrDataUrl} alt="Today's queue QR code" className="w-32 h-32 sm:w-40 sm:h-40 shrink-0" />
+        ) : (
+          <div className="w-32 h-32 sm:w-40 sm:h-40 shrink-0 bg-slate-100 rounded-lg animate-pulse" />
+        )}
         <div className="text-sm text-center sm:text-left">
           <p className="font-medium mb-1">Today&apos;s join link</p>
           <p className="text-slate-500 break-all">{data.joinUrl}</p>

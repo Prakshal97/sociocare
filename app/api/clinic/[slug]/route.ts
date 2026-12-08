@@ -10,5 +10,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   if (!clinic) {
     return NextResponse.json({ error: "Unknown clinic." }, { status: 404 });
   }
-  return NextResponse.json({ name: clinic.name, logoDataUrl: clinic.logoDataUrl });
+  return NextResponse.json(
+    { name: clinic.name, logoDataUrl: clinic.logoDataUrl },
+    {
+      // Rarely changes (clinic name/logo), hit on every visit to the login
+      // page — let the CDN/browser reuse a response for a minute instead of
+      // round-tripping to the database every time.
+      headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+    }
+  );
 }
