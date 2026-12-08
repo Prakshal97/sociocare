@@ -10,6 +10,7 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
   const [clinicName, setClinicName] = useState<string | null>(null);
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [suspended, setSuspended] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +22,7 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
       .then((d) => {
         setClinicName(d.name);
         setLogoDataUrl(d.logoDataUrl ?? null);
+        setSuspended(d.isActive === false);
       })
       .catch(() => setNotFound(true));
   }, [slug]);
@@ -50,6 +52,18 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
         <p className="text-sm text-slate-500">
           This login link isn&apos;t recognized. Double-check the link your clinic was given, or
           contact SocioKraft.
+        </p>
+      </div>
+    );
+  }
+
+  if (suspended) {
+    return (
+      <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-6 space-y-2 border border-brand-100 text-center">
+        <h1 className="text-lg font-semibold text-slate-900">{clinicName}</h1>
+        <p className="text-sm text-red-600 font-medium">Access suspended</p>
+        <p className="text-sm text-slate-500">
+          This clinic&apos;s access has been suspended. Contact SocioKraft to reactivate it.
         </p>
       </div>
     );

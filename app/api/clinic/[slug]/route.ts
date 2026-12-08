@@ -6,12 +6,15 @@ import { prisma } from "@/lib/prisma";
 // sensitive.
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const clinic = await prisma.clinic.findUnique({ where: { slug }, select: { name: true, logoDataUrl: true } });
+  const clinic = await prisma.clinic.findUnique({
+    where: { slug },
+    select: { name: true, logoDataUrl: true, isActive: true },
+  });
   if (!clinic) {
     return NextResponse.json({ error: "Unknown clinic." }, { status: 404 });
   }
   return NextResponse.json(
-    { name: clinic.name, logoDataUrl: clinic.logoDataUrl },
+    { name: clinic.name, logoDataUrl: clinic.logoDataUrl, isActive: clinic.isActive },
     {
       // Rarely changes (clinic name/logo), hit on every visit to the login
       // page — let the CDN/browser reuse a response for a minute instead of

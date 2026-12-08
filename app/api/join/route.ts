@@ -47,11 +47,17 @@ export async function POST(req: NextRequest) {
   // token is globally unique across every clinic on the platform, so this
   // lookup alone identifies both the queue day and its clinic — the patient
   // never needs to know or pass a clinic slug.
-  const queueDay = await prisma.queueDay.findUnique({ where: { token } });
+  const queueDay = await prisma.queueDay.findUnique({ where: { token }, include: { clinic: { select: { isActive: true } } } });
   if (!queueDay || queueDay.date !== date) {
     return NextResponse.json(
       { error: "This QR code is invalid. Please scan today's code at reception." },
       { status: 404 }
+    );
+  }
+  if (!queueDay.clinic.isActive) {
+    return NextResponse.json(
+      { error: "This clinic isn't accepting check-ins right now. Please contact them directly." },
+      { status: 403 }
     );
   }
   const clinicId = queueDay.clinicId;

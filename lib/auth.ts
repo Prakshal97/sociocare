@@ -6,7 +6,10 @@
 // every protected route must use both.
 
 export const SESSION_COOKIE = "clinic_admin_session";
-const SESSION_TTL_MS = 16 * 60 * 60 * 1000; // 16 hours — covers a full clinic shift with buffer
+// Covers a full clinic shift with buffer. The cookie's own maxAge (set
+// wherever this cookie is issued) must match this, or the cookie expires
+// out from under a still-valid signed token.
+export const SESSION_TTL_MS = 16 * 60 * 60 * 1000;
 
 export type Role = "RECEPTION" | "DOCTOR";
 export type Session = { clinicId: string; role: Role };

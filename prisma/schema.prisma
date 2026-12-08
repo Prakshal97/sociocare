@@ -45,6 +45,11 @@ model Clinic {
   logoDataUrl           String? // base64 data URL, client-compressed before upload — same pattern as prescription photos
   doctorPasswordHash    String // bcrypt — never store plaintext
   receptionPasswordHash String // bcrypt — never store plaintext
+  // Reversible "removal" — an inactive clinic's Doctor's/Receptionist Desk
+  // logins and patient self-check-in are both blocked, but every record it
+  // owns stays in the database untouched, so reactivating restores it exactly
+  // as it was. A true permanent delete is a separate, harder-to-reach action.
+  isActive              Boolean  @default(true)
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
