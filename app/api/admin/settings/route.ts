@@ -11,7 +11,7 @@ const bodySchema = z.object({
   // Omitted = leave the logo unchanged; null = remove it; a data URL = replace it.
   // Client-side compression keeps this well under the cap, but it's enforced
   // here too since this is a public write endpoint.
-  logoDataUrl: z.string().max(1_500_000).nullable().optional(),
+  logoDataUrl: z.string().max(3_000_000, "That logo is too large — try a smaller image.").nullable().optional(),
 });
 
 function toSettings(clinic: {
@@ -46,7 +46,8 @@ export async function PUT(req: NextRequest) {
   }
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Please check the clinic details." }, { status: 400 });
+    const message = parsed.error.issues[0]?.message || "Please check the clinic details.";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
   const { clinicName, doctorName, registrationNo, address, logoDataUrl } = parsed.data;
 

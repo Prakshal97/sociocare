@@ -11,8 +11,18 @@ export function readFileAsDataUrl(file: File): Promise<string> {
 
 // Raw camera/gallery images can be several MB, which is slow to upload on a
 // clinic's connection and risks exceeding a server size cap. Downscale to a
-// reasonable max dimension and re-encode as JPEG before storing it.
-export function compressImage(dataUrl: string, maxDim = 1600, quality = 0.75): Promise<string> {
+// reasonable max dimension before storing it.
+//
+// JPEG has no transparency, so forcing it onto a logo with a transparent
+// background would bake in an opaque fill behind it. Default to PNG (lossless,
+// keeps transparency) and only use JPEG for photos, which don't need it and
+// benefit from the smaller file size.
+export function compressImage(
+  dataUrl: string,
+  maxDim = 1600,
+  quality = 0.75,
+  format: "image/png" | "image/jpeg" = "image/png"
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -25,8 +35,14 @@ export function compressImage(dataUrl: string, maxDim = 1600, quality = 0.75): P
         resolve(dataUrl);
         return;
       }
+      if (format === "image/jpeg") {
+        // JPEG has no alpha channel — fill white first so transparent source
+        // pixels don't render as black.
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL("image/jpeg", quality));
+      resolve(canvas.toDataURL(format, format === "image/jpeg" ? quality : undefined));
     };
     img.onerror = reject;
     img.src = dataUrl;

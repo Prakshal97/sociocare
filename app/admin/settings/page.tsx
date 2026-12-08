@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { adminFetchJson } from "@/lib/adminFetch";
+import { adminFetchJson, redirectIfUnauthorized } from "@/lib/adminFetch";
 import { readFileAsDataUrl, compressImage } from "@/lib/clientImage";
 
 type Settings = {
@@ -17,6 +17,7 @@ export default function SettingsPage() {
   const [forbidden, setForbidden] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -48,17 +49,29 @@ export default function SettingsPage() {
   async function save() {
     if (!settings) return;
     setSaving(true);
+    setSaveError(null);
     const res = await fetch("/api/admin/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settings),
-    });
+    }).catch(() => null);
     setSaving(false);
+    if (!res) {
+      setSaveError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
+    if (redirectIfUnauthorized(res)) return;
     if (res.status === 403) {
       setForbidden(true);
       return;
     }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setSaveError(data.error || "Failed to save. Please try again.");
+      return;
+    }
     setSavedAt(new Date().toLocaleTimeString());
+    window.dispatchEvent(new Event("sociocare:identity-updated"));
   }
 
   if (forbidden) {
@@ -175,7 +188,8 @@ export default function SettingsPage() {
           >
             {saving ? "Saving..." : "Save settings"}
           </button>
-          {savedAt && <p className="text-xs text-slate-400">Saved at {savedAt}</p>}
+          {saveError && <p className="text-xs text-red-600">{saveError}</p>}
+          {!saveError && savedAt && <p className="text-xs text-slate-400">Saved at {savedAt}</p>}
         </div>
       </section>
     </main>

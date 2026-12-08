@@ -53,17 +53,25 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
-    fetch("/api/admin/me")
-      .then((r) => r.json())
-      .then((d) => {
-        setRole(d.role);
-        setClinicName(d.clinicName ?? null);
-        setClinicSlug(d.clinicSlug ?? null);
-        setDoctorName(d.doctorName ?? null);
-        setLogoDataUrl(d.logoDataUrl ?? null);
-        rememberClinicSlug(d.clinicSlug ?? null);
-      })
-      .catch(() => {});
+    function loadIdentity() {
+      fetch("/api/admin/me")
+        .then((r) => r.json())
+        .then((d) => {
+          setRole(d.role);
+          setClinicName(d.clinicName ?? null);
+          setClinicSlug(d.clinicSlug ?? null);
+          setDoctorName(d.doctorName ?? null);
+          setLogoDataUrl(d.logoDataUrl ?? null);
+          rememberClinicSlug(d.clinicSlug ?? null);
+        })
+        .catch(() => {});
+    }
+    loadIdentity();
+    // Settings saves (name/doctor/logo) happen on a different page than the
+    // sidebar/header that display them — refetch when notified instead of
+    // requiring a full page reload to see the change.
+    window.addEventListener("sociocare:identity-updated", loadIdentity);
+    return () => window.removeEventListener("sociocare:identity-updated", loadIdentity);
   }, []);
 
   useEffect(() => onPendingCountChange(setPending), []);

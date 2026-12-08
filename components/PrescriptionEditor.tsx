@@ -85,7 +85,7 @@ export default function PrescriptionEditor({
     const file = e.target.files?.[0];
     if (!file) return;
     const rawDataUrl = await readFileAsDataUrl(file);
-    const dataUrl = await compressImage(rawDataUrl).catch(() => rawDataUrl);
+    const dataUrl = await compressImage(rawDataUrl, 1600, 0.75, "image/jpeg").catch(() => rawDataUrl);
     setPhotoDataUrl(dataUrl);
     // Photo uploads (handwritten/paper prescriptions) are allowed for both
     // roles, so save immediately rather than waiting on the doctor-only save.
