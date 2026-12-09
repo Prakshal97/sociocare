@@ -44,6 +44,18 @@ export function pendingCount(): number {
   return readQueue().length;
 }
 
+/**
+ * Drops any queued-but-not-yet-sent writes. Call this on logout/login —
+ * every queued action targets a specific clinic-scoped ticket, but retries
+ * run under whatever session cookie is active *then*, not when the action
+ * was queued. Without this, a write queued while offline as one clinic could
+ * silently retry (and silently fail, losing the update) under a different
+ * clinic's session if the device switches clinics before reconnecting.
+ */
+export function clearPendingQueue() {
+  writeQueue([]);
+}
+
 async function tryFlush() {
   const queue = readQueue();
   if (queue.length === 0) return;

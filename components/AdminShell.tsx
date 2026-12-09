@@ -15,7 +15,7 @@ import {
   MoreIcon,
   LockIcon,
 } from "@/components/icons";
-import { onPendingCountChange } from "@/lib/reliableFetch";
+import { onPendingCountChange, clearPendingQueue } from "@/lib/reliableFetch";
 import { rememberClinicSlug, getRememberedClinicSlug } from "@/lib/adminFetch";
 import OfflineSupport, { clearOfflineCache } from "@/components/OfflineSupport";
 
@@ -94,6 +94,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   async function logout() {
     clearOfflineCache();
+    clearPendingQueue();
     await fetch("/api/admin/logout", { method: "POST" });
     router.push(clinicSlug ? `/admin/login/${clinicSlug}` : "/admin/login");
   }

@@ -4,7 +4,13 @@ import { isValidSlug, provisionClinic } from "@/lib/clinicProvisioning";
 import { todayDateStr } from "@/lib/queue";
 
 export async function GET() {
-  const clinics = await prisma.clinic.findMany({ orderBy: { createdAt: "asc" } });
+  const clinics = await prisma.clinic.findMany({
+    orderBy: { createdAt: "asc" },
+    // Explicit select so the two bcrypt hashes are never pulled into memory
+    // here in the first place, instead of relying on the response below
+    // never being changed to include them.
+    select: { id: true, slug: true, name: true, doctorName: true, isActive: true, createdAt: true },
+  });
   const today = todayDateStr();
 
   const summaries = await Promise.all(

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EyeIcon, EyeOffIcon } from "@/components/icons";
+import { clearOfflineCache } from "@/components/OfflineSupport";
+import { clearPendingQueue } from "@/lib/reliableFetch";
 
 export default function AdminLoginForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -42,6 +44,13 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
       setSubmitting(false);
       return;
     }
+    // Every login clears the offline cache and any queued offline writes
+    // unconditionally — not just when a clinic-switch is detected after the
+    // fact — so a device going offline at the exact moment of switching
+    // clinics can never surface or resubmit a different clinic's cached
+    // data/pending actions. Safe even for a same-clinic re-login.
+    clearOfflineCache();
+    clearPendingQueue();
     // AdminShell's sidebar is mounted once per tab (it wraps this login page
     // too) and only fetches /api/admin/me on mount — without this, logging
     // into a *different* clinic in the same tab left the previous clinic's
