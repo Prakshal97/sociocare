@@ -10,7 +10,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const ticket = await prisma.ticket.findUnique({
     where: { id, clinicId: session.clinicId },
-    include: { clinic: { select: { name: true } } },
+    include: { clinic: { select: { name: true, whatsappPhoneNumberId: true } } },
   });
   if (!ticket) {
     return NextResponse.json({ error: "Ticket not found" }, { status: 404 });

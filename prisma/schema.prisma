@@ -43,6 +43,15 @@ model Clinic {
   registrationNo        String?
   address               String?
   logoDataUrl           String? // base64 data URL, client-compressed before upload — same pattern as prescription photos
+  // WhatsApp Cloud API phone_number_id for this clinic's own verified
+  // number. All clinics share one Meta Business account/access token
+  // (WHATSAPP_ACCESS_TOKEN env var) — only the sending number differs per
+  // clinic. Null falls back to the global WHATSAPP_PHONE_NUMBER_ID env var
+  // (the shared default number), so a clinic with no number of its own yet
+  // still sends, just not from its own identity. Set by SocioKraft staff
+  // from the platform panel after verifying the number in Meta's dashboard
+  // — not clinic-editable, since it requires a manual Meta-side step.
+  whatsappPhoneNumberId String?
   doctorPasswordHash    String // bcrypt — never store plaintext
   receptionPasswordHash String // bcrypt — never store plaintext
   // Reversible "removal" — an inactive clinic's Doctor's/Receptionist Desk

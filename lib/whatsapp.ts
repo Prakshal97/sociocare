@@ -2,13 +2,18 @@ import { prisma } from "@/lib/prisma";
 
 export type WhatsAppMessageKind = "APPOINTMENT" | "FOLLOW_UP" | "REVIEW_REQUEST";
 
-const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
+const DEFAULT_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
 const ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
 const API_VERSION = process.env.WHATSAPP_API_VERSION || "v21.0";
 const GOOGLE_REVIEW_URL = process.env.GOOGLE_REVIEW_URL;
 
-function isConfigured() {
-  return Boolean(PHONE_NUMBER_ID && ACCESS_TOKEN);
+/** The clinic's own verified number if set, else the shared default. */
+function resolvePhoneNumberId(clinicPhoneNumberId: string | null | undefined): string | undefined {
+  return clinicPhoneNumberId || DEFAULT_PHONE_NUMBER_ID;
+}
+
+export function isWhatsAppConfiguredForClinic(clinicPhoneNumberId: string | null | undefined): boolean {
+  return Boolean(resolvePhoneNumberId(clinicPhoneNumberId) && ACCESS_TOKEN);
 }
 
 function buildMessageText(
@@ -34,17 +39,19 @@ type MessageTicket = {
   number: number;
   phone: string;
   clinicId: string;
-  clinic: { name: string };
+  clinic: { name: string; whatsappPhoneNumberId: string | null };
 };
 
 /**
  * Sends a WhatsApp message via the Meta WhatsApp Cloud API and logs the
- * attempt. If WHATSAPP_PHONE_NUMBER_ID / WHATSAPP_ACCESS_TOKEN aren't set
- * (the add-on hasn't been configured yet), this silently records a
- * SKIPPED_NOT_CONFIGURED entry instead of failing the caller.
+ * attempt. Sends from the clinic's own verified number if set, else the
+ * shared default. If neither a phone number nor WHATSAPP_ACCESS_TOKEN is
+ * configured, this silently records a SKIPPED_NOT_CONFIGURED entry instead
+ * of failing the caller.
  */
 export async function sendWhatsAppMessage(ticket: MessageTicket, kind: WhatsAppMessageKind): Promise<void> {
-  if (!isConfigured()) {
+  const phoneNumberId = resolvePhoneNumberId(ticket.clinic.whatsappPhoneNumberId);
+  if (!phoneNumberId || !ACCESS_TOKEN) {
     await prisma.whatsAppMessage.create({
       data: { ticketId: ticket.id, clinicId: ticket.clinicId, kind, status: "SKIPPED_NOT_CONFIGURED" },
     });
@@ -53,7 +60,7 @@ export async function sendWhatsAppMessage(ticket: MessageTicket, kind: WhatsAppM
 
   try {
     const res = await fetch(
-      `https://graph.facebook.com/${API_VERSION}/${PHONE_NUMBER_ID}/messages`,
+      `https://graph.facebook.com/${API_VERSION}/${phoneNumberId}/messages`,
       {
         method: "POST",
         headers: {

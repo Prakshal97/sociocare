@@ -36,7 +36,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   const ticket = await prisma.ticket.findUniqueOrThrow({
     where: { id },
-    include: { clinic: { select: { name: true } } },
+    include: { clinic: { select: { name: true, whatsappPhoneNumberId: true } } },
   });
 
   if (status === "COMPLETED" && ticket.whatsappOptIn) {

@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sessionFromHeaders } from "@/lib/session";
-
-const isWhatsAppConfigured = Boolean(
-  process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_ACCESS_TOKEN
-);
+import { isWhatsAppConfiguredForClinic } from "@/lib/whatsapp";
 
 export async function GET(req: NextRequest) {
   const session = sessionFromHeaders(req.headers);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const clinic = await prisma.clinic.findUnique({
+    where: { id: session.clinicId },
+    select: { whatsappPhoneNumberId: true },
+  });
 
   // Completed visits, opted into WhatsApp, that haven't had a follow-up sent yet.
   const candidates = await prisma.ticket.findMany({
@@ -31,5 +33,8 @@ export async function GET(req: NextRequest) {
     followUpDate: t.prescription?.followUpDate ?? null,
   }));
 
-  return NextResponse.json({ configured: isWhatsAppConfigured, pending });
+  return NextResponse.json({
+    configured: isWhatsAppConfiguredForClinic(clinic?.whatsappPhoneNumberId),
+    pending,
+  });
 }

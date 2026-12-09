@@ -10,6 +10,7 @@ type ClinicSummary = {
   doctorName: string | null;
   isActive: boolean;
   createdAt: string;
+  whatsappPhoneNumberId: string | null;
   todayPatients: number;
   totalPatients: number;
   todayRevenue: number;
@@ -93,6 +94,24 @@ export default function PlatformDashboard() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isActive: !clinic.isActive }),
     });
+    load();
+  }
+
+  const [whatsappDrafts, setWhatsappDrafts] = useState<Record<string, string>>({});
+  const [savingWhatsapp, setSavingWhatsapp] = useState<string | null>(null);
+
+  function whatsappDraft(clinic: ClinicSummary): string {
+    return clinic.id in whatsappDrafts ? whatsappDrafts[clinic.id] : clinic.whatsappPhoneNumberId || "";
+  }
+
+  async function saveWhatsappNumber(clinic: ClinicSummary) {
+    setSavingWhatsapp(clinic.id);
+    await fetch(`/api/platform/clinics/${clinic.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ whatsappPhoneNumberId: whatsappDraft(clinic).trim() || null }),
+    });
+    setSavingWhatsapp(null);
     load();
   }
 
@@ -247,20 +266,21 @@ export default function PlatformDashboard() {
                 <th className="px-4 py-3">Total patients</th>
                 <th className="px-4 py-3">Today&apos;s revenue</th>
                 <th className="px-4 py-3">Last activity</th>
+                <th className="px-4 py-3">WhatsApp number</th>
                 <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody>
               {clinics === null && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
+                  <td colSpan={8} className="px-4 py-6 text-center text-slate-400">
                     Loading...
                   </td>
                 </tr>
               )}
               {clinics?.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
+                  <td colSpan={8} className="px-4 py-6 text-center text-slate-400">
                     No clinics yet.
                   </td>
                 </tr>
@@ -285,6 +305,26 @@ export default function PlatformDashboard() {
                   <td className="px-4 py-3">{c.totalPatients}</td>
                   <td className="px-4 py-3">&#8377;{c.todayRevenue.toFixed(0)}</td>
                   <td className="px-4 py-3 text-slate-500">{formatWhen(c.lastActivityAt)}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-1.5 items-center">
+                      <input
+                        value={whatsappDraft(c)}
+                        onChange={(e) => setWhatsappDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
+                        placeholder="phone_number_id"
+                        className="w-32 rounded-md border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-slate-500"
+                      />
+                      <button
+                        onClick={() => saveWhatsappNumber(c)}
+                        disabled={savingWhatsapp === c.id}
+                        className="text-xs rounded-md border border-slate-300 px-2 py-1 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        {savingWhatsapp === c.id ? "..." : "Save"}
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      {c.whatsappPhoneNumberId ? "Own number" : "Using shared default"}
+                    </p>
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
                       <button

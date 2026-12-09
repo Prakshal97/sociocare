@@ -9,7 +9,15 @@ export async function GET() {
     // Explicit select so the two bcrypt hashes are never pulled into memory
     // here in the first place, instead of relying on the response below
     // never being changed to include them.
-    select: { id: true, slug: true, name: true, doctorName: true, isActive: true, createdAt: true },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      doctorName: true,
+      isActive: true,
+      createdAt: true,
+      whatsappPhoneNumberId: true,
+    },
   });
   const today = todayDateStr();
 
@@ -36,6 +44,7 @@ export async function GET() {
         doctorName: clinic.doctorName,
         isActive: clinic.isActive,
         createdAt: clinic.createdAt,
+        whatsappPhoneNumberId: clinic.whatsappPhoneNumberId,
         todayPatients: todayTicketCount,
         totalPatients: totalTicketCount,
         todayRevenue: todayBillings._sum.amount || 0,

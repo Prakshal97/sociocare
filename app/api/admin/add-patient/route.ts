@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       queueDayId: queueDay.id,
       clinicId,
     },
-    include: { clinic: { select: { name: true } } },
+    include: { clinic: { select: { name: true, whatsappPhoneNumberId: true } } },
   });
 
   if (ticket.whatsappOptIn) {

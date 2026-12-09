@@ -4,8 +4,17 @@ import { prisma } from "@/lib/prisma";
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const body = await req.json().catch(() => null);
-  if (typeof body?.isActive !== "boolean") {
-    return NextResponse.json({ error: "isActive (boolean) is required." }, { status: 400 });
+
+  const data: { isActive?: boolean; whatsappPhoneNumberId?: string | null } = {};
+  if (typeof body?.isActive === "boolean") data.isActive = body.isActive;
+  if (typeof body?.whatsappPhoneNumberId === "string" || body?.whatsappPhoneNumberId === null) {
+    data.whatsappPhoneNumberId = body.whatsappPhoneNumberId?.trim() || null;
+  }
+  if (Object.keys(data).length === 0) {
+    return NextResponse.json(
+      { error: "Nothing to update — provide isActive and/or whatsappPhoneNumberId." },
+      { status: 400 }
+    );
   }
 
   const clinic = await prisma.clinic.findUnique({ where: { id } });
@@ -13,8 +22,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Clinic not found." }, { status: 404 });
   }
 
-  const updated = await prisma.clinic.update({ where: { id }, data: { isActive: body.isActive } });
-  return NextResponse.json({ clinic: { id: updated.id, isActive: updated.isActive } });
+  const updated = await prisma.clinic.update({ where: { id }, data });
+  return NextResponse.json({
+    clinic: { id: updated.id, isActive: updated.isActive, whatsappPhoneNumberId: updated.whatsappPhoneNumberId },
+  });
 }
 
 // Permanent, irreversible delete — the caller must echo the clinic's exact
