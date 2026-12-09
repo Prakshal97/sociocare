@@ -42,6 +42,12 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
       setSubmitting(false);
       return;
     }
+    // AdminShell's sidebar is mounted once per tab (it wraps this login page
+    // too) and only fetches /api/admin/me on mount — without this, logging
+    // into a *different* clinic in the same tab left the previous clinic's
+    // name/logo stale in the sidebar until a manual page reload, even though
+    // the session cookie (and all data) was already correctly the new one.
+    window.dispatchEvent(new Event("sociocare:identity-updated"));
     router.push(searchParams.get("next") || "/admin");
   }
 
