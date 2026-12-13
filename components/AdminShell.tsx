@@ -14,6 +14,7 @@ import {
   LogoutIcon,
   MoreIcon,
   LockIcon,
+  CalendarIcon,
 } from "@/components/icons";
 import { onPendingCountChange, clearPendingQueue } from "@/lib/reliableFetch";
 import { rememberClinicSlug, getRememberedClinicSlug } from "@/lib/adminFetch";
@@ -29,6 +30,7 @@ type NavItem = {
 const SIDEBAR_NAV: NavItem[] = [
   { href: "/admin", label: "Queue", icon: QueueIcon },
   { href: "/admin/patients", label: "Patients", icon: PatientsIcon },
+  { href: "/admin/appointments", label: "Appointments", icon: CalendarIcon },
   { href: "/admin/reminders", label: "Reminders", icon: ReminderIcon },
   { href: "/admin/reports", label: "Reports", icon: ReportsIcon },
   { href: "/admin/history", label: "History & export", icon: HistoryIcon },
@@ -89,7 +91,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     return <>{children}</>;
   }
 
-  const morePaths = ["/admin/history", "/admin/privacy", "/admin/settings"];
+  const morePaths = ["/admin/history", "/admin/privacy", "/admin/settings", "/admin/appointments"];
   const onMoreSection = morePaths.includes(pathname) || pathname === "/admin/more";
 
   async function logout() {

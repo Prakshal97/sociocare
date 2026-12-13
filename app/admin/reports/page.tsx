@@ -17,19 +17,32 @@ type Row = {
 
 const RANGE_OPTIONS = [7, 30, 60] as const;
 
+type AppointmentSummary = { total: number; completed: number; noShow: number };
+
 export default function ReportsPage() {
   const [report, setReport] = useState<Row[]>([]);
+  const [appointmentSummary, setAppointmentSummary] = useState<AppointmentSummary>({
+    total: 0,
+    completed: 0,
+    noShow: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [days, setDays] = useState<(typeof RANGE_OPTIONS)[number]>(30);
 
   useEffect(() => {
     setLoading(true);
-    adminFetchJson<{ report: Row[] }>(`/api/admin/reports?days=${days}`).then((d) => {
+    adminFetchJson<{ report: Row[]; appointmentSummary: AppointmentSummary }>(
+      `/api/admin/reports?days=${days}`
+    ).then((d) => {
       if (!d) return;
       setReport(d.report || []);
+      setAppointmentSummary(d.appointmentSummary || { total: 0, completed: 0, noShow: 0 });
       setLoading(false);
     });
   }, [days]);
+
+  const footfall = report.slice(-7);
+  const maxFootfall = Math.max(1, ...footfall.map((r) => r.total));
 
   const totals = report.reduce(
     (acc, r) => ({
@@ -94,6 +107,45 @@ export default function ReportsPage() {
         <div className="bg-white rounded-2xl shadow-md p-3 sm:p-5 text-center border border-brand-100">
           <p className="text-slate-500 text-xs sm:text-sm mb-1">Pending payments</p>
           <p className="text-xl sm:text-3xl font-bold text-amber-600">{totals.pendingCount}</p>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl shadow-md p-4 sm:p-5 border border-brand-100">
+          <p className="text-slate-500 text-xs sm:text-sm mb-3">Patient footfall (last 7 days)</p>
+          {footfall.length === 0 ? (
+            <p className="text-sm text-slate-400">No data yet.</p>
+          ) : (
+            <div className="flex items-end gap-2 h-28">
+              {footfall.map((r) => (
+                <div key={r.date} className="flex-1 flex flex-col items-center gap-1">
+                  <div
+                    className="w-full bg-brand-500 rounded-t"
+                    style={{ height: `${Math.max(4, (r.total / maxFootfall) * 100)}%` }}
+                    title={`${r.date}: ${r.total}`}
+                  />
+                  <span className="text-[10px] text-slate-400">{r.date.slice(5)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="bg-white rounded-2xl shadow-md p-4 sm:p-5 border border-brand-100">
+          <p className="text-slate-500 text-xs sm:text-sm mb-3">Appointments</p>
+          <div className="grid grid-cols-3 text-center gap-2">
+            <div>
+              <p className="text-lg font-bold">{appointmentSummary.total}</p>
+              <p className="text-xs text-slate-400">Total</p>
+            </div>
+            <div>
+              <p className="text-lg font-bold text-green-600">{appointmentSummary.completed}</p>
+              <p className="text-xs text-slate-400">Completed</p>
+            </div>
+            <div>
+              <p className="text-lg font-bold text-red-600">{appointmentSummary.noShow}</p>
+              <p className="text-xs text-slate-400">No-show</p>
+            </div>
+          </div>
         </div>
       </section>
 

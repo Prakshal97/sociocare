@@ -37,6 +37,18 @@ enum Gender {
   OTHER
 }
 
+enum AppointmentType {
+  CONSULTATION
+  FOLLOW_UP
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
 // One row per tenant clinic on the SocioCare platform. Every other table
 // carries a clinicId and every query in the app is scoped to it — this is
 // the one and only boundary that keeps one clinic's patient data from ever
@@ -75,6 +87,7 @@ model Clinic {
   prescriptionTemplates PrescriptionTemplate[]
   whatsAppMessages      WhatsAppMessage[]
   auditLogs             AuditLog[]
+  appointments          Appointment[]
 }
 
 // One row per calendar day, per clinic. A fresh QR code (encoding `token`)
@@ -105,6 +118,7 @@ model Ticket {
   phone           String
   location        String?
   previousVisitAt DateTime?
+  notes           String?
   whatsappOptIn   Boolean      @default(false)
   consentGiven    Boolean      @default(false)
   status          TicketStatus @default(WAITING)
@@ -192,7 +206,9 @@ enum WhatsAppMessageStatus {
 }
 
 // Log of every WhatsApp send attempt (for support/audit — provider is
-// swappable, see lib/whatsapp.ts).
+// swappable, see lib/whatsapp.ts). Logs either a ticket message (token/
+// follow-up/review) or an appointment reminder — exactly one of
+// ticketId/appointmentId is set, never both.
 model WhatsAppMessage {
   id        String                @id @default(cuid())
   kind      WhatsAppMessageKind
@@ -203,10 +219,38 @@ model WhatsAppMessage {
   clinic   Clinic @relation(fields: [clinicId], references: [id])
   clinicId String
 
-  ticket   Ticket @relation(fields: [ticketId], references: [id])
-  ticketId String
+  ticket   Ticket? @relation(fields: [ticketId], references: [id])
+  ticketId String?
+
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  appointmentId String?
 
   @@index([clinicId])
+}
+
+// A booked future visit, separate from the walk-in queue (Ticket/QueueDay),
+// which only ever represents today's physical line. Booking an appointment
+// does not create a Ticket — staff check the patient into today's queue
+// separately when they arrive, same as any other walk-in.
+model Appointment {
+  id          String            @id @default(cuid())
+  name        String
+  phone       String
+  age         Int?
+  gender      Gender?
+  type        AppointmentType   @default(CONSULTATION)
+  notes       String?
+  scheduledAt DateTime
+  status      AppointmentStatus @default(SCHEDULED)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  clinic   Clinic @relation(fields: [clinicId], references: [id])
+  clinicId String
+
+  whatsAppMessages WhatsAppMessage[]
+
+  @@index([clinicId, scheduledAt])
 }
 
 enum AuditAction {

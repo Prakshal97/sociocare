@@ -17,6 +17,7 @@ const bodySchema = z.object({
     .regex(/^\+?\d{7,15}$/, "Phone number must contain only digits"),
   location: z.string().trim().max(200).optional(),
   previousVisitAt: z.string().trim().max(20).optional(),
+  notes: z.string().trim().max(1000).optional(),
   whatsappOptIn: z.coerce.boolean().optional(),
   consentGiven: z.coerce.boolean(),
 });
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please fill in all fields correctly." }, { status: 400 });
   }
-  const { name, age, gender, phone, location, previousVisitAt, whatsappOptIn, consentGiven } = parsed.data;
+  const { name, age, gender, phone, location, previousVisitAt, notes, whatsappOptIn, consentGiven } = parsed.data;
 
   if (!consentGiven) {
     return NextResponse.json(
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
       phone,
       location: location || null,
       previousVisitAt: previousVisitAt ? new Date(previousVisitAt) : null,
+      notes: notes || null,
       whatsappOptIn: whatsappOptIn ?? false,
       consentGiven: true,
       queueDayId: queueDay.id,

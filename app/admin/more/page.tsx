@@ -3,7 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { HistoryIcon, ShieldIcon, SettingsIcon, LogoutIcon, LockIcon, ChevronRightIcon } from "@/components/icons";
+import {
+  HistoryIcon,
+  ShieldIcon,
+  SettingsIcon,
+  LogoutIcon,
+  LockIcon,
+  ChevronRightIcon,
+  CalendarIcon,
+} from "@/components/icons";
 import { adminFetchJson, rememberClinicSlug } from "@/lib/adminFetch";
 
 export default function MorePage() {
@@ -46,11 +54,25 @@ export default function MorePage() {
         )}
       </header>
       <Link
+        href="/admin/appointments"
+        className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium active:scale-[0.98] transition-transform"
+      >
+        <CalendarIcon className="w-5 h-5 text-brand-600 shrink-0" />
+        <span className="flex-1">
+          Appointments
+          <span className="block text-xs font-normal text-slate-400">Book and manage scheduled visits</span>
+        </span>
+        <ChevronRightIcon className="w-4 h-4 text-slate-300 shrink-0" />
+      </Link>
+      <Link
         href="/admin/history"
         className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium active:scale-[0.98] transition-transform"
       >
         <HistoryIcon className="w-5 h-5 text-brand-600 shrink-0" />
-        <span className="flex-1">History &amp; export</span>
+        <span className="flex-1">
+          History &amp; export
+          <span className="block text-xs font-normal text-slate-400">View history and export records</span>
+        </span>
         <ChevronRightIcon className="w-4 h-4 text-slate-300 shrink-0" />
       </Link>
       <Link
@@ -58,7 +80,10 @@ export default function MorePage() {
         className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium active:scale-[0.98] transition-transform"
       >
         <ShieldIcon className="w-5 h-5 text-brand-600 shrink-0" />
-        <span className="flex-1">Privacy log</span>
+        <span className="flex-1">
+          Privacy log
+          <span className="block text-xs font-normal text-slate-400">Access and activity log</span>
+        </span>
         {!isDoctor && (
           <span className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
             <LockIcon className="w-3.5 h-3.5" />
@@ -72,7 +97,10 @@ export default function MorePage() {
         className="flex items-center gap-3 bg-white rounded-xl shadow-sm border border-brand-100 p-4 text-slate-700 font-medium active:scale-[0.98] transition-transform"
       >
         <SettingsIcon className="w-5 h-5 text-brand-600 shrink-0" />
-        <span className="flex-1">Clinic settings</span>
+        <span className="flex-1">
+          Clinic settings
+          <span className="block text-xs font-normal text-slate-400">Clinic name, doctor details, address</span>
+        </span>
         {!isDoctor && (
           <span className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
             <LockIcon className="w-3.5 h-3.5" />

@@ -1,5 +1,6 @@
 import type { Role } from "@/lib/auth";
 import { maskPhone } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
 
 type TicketForGrouping = {
   id: string;
@@ -51,4 +52,25 @@ export function groupTicketsByPhone(tickets: TicketForGrouping[], role: Role) {
       })),
     };
   });
+}
+
+/**
+ * Clinic-wide new vs. returning patient counts, by distinct phone number — a
+ * patient is "returning" if they have more than one ticket ever at this
+ * clinic. Same definition as groupTicketsByPhone's isReturning flag, just
+ * aggregated across the whole clinic instead of the recent-tickets sample.
+ */
+export async function countNewReturning(clinicId: string): Promise<{ newCount: number; returningCount: number }> {
+  const perPhone = await prisma.ticket.groupBy({
+    by: ["phone"],
+    where: { clinicId },
+    _count: { _all: true },
+  });
+  let newCount = 0;
+  let returningCount = 0;
+  for (const p of perPhone) {
+    if (p._count._all > 1) returningCount++;
+    else newCount++;
+  }
+  return { newCount, returningCount };
 }

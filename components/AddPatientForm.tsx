@@ -9,6 +9,7 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
   const [previousVisitAt, setPreviousVisitAt] = useState("");
+  const [notes, setNotes] = useState("");
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +29,7 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
         phone,
         location,
         previousVisitAt,
+        notes,
         whatsappOptIn,
         consentGiven,
       }),
@@ -44,24 +46,42 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
     setPhone("");
     setLocation("");
     setPreviousVisitAt("");
+    setNotes("");
     setConsentGiven(false);
     onAdded();
   }
 
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500";
+
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
-        <div className="w-full sm:w-40">
-          <label className="block text-xs font-medium mb-1 text-slate-500">Name</label>
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Jane Doe"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          />
-        </div>
-        <div className="w-full sm:w-20">
+      <div>
+        <label className="block text-xs font-medium mb-1 text-slate-500">Full name</label>
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Jane Doe"
+          className={inputClass}
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-medium mb-1 text-slate-500">Mobile number</label>
+        <input
+          required
+          type="tel"
+          inputMode="numeric"
+          pattern="\+?\d{7,15}"
+          title="Enter a valid phone number (digits only)"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ""))}
+          placeholder="9876543210"
+          className={inputClass}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
           <label className="block text-xs font-medium mb-1 text-slate-500">Age</label>
           <input
             required
@@ -71,62 +91,54 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
             value={age}
             onChange={(e) => setAge(e.target.value)}
             placeholder="32"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+            className={inputClass}
           />
         </div>
-        <div className="w-full sm:w-28">
+        <div>
           <label className="block text-xs font-medium mb-1 text-slate-500">Gender</label>
           <select
             value={gender}
             onChange={(e) => setGender(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+            className={`${inputClass} bg-white`}
           >
-            <option value="">—</option>
+            <option value="">Select</option>
             <option value="MALE">Male</option>
             <option value="FEMALE">Female</option>
             <option value="OTHER">Other</option>
           </select>
         </div>
-        <div className="w-full sm:w-36">
-          <label className="block text-xs font-medium mb-1 text-slate-500">Phone</label>
-          <input
-            required
-            type="tel"
-            inputMode="numeric"
-            pattern="\+?\d{7,15}"
-            title="Enter a valid phone number (digits only)"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ""))}
-            placeholder="9876543210"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          />
-        </div>
-        <div className="w-full sm:w-40">
-          <label className="block text-xs font-medium mb-1 text-slate-500">Location</label>
-          <input
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Andheri"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          />
-        </div>
-        <div className="w-full sm:w-40">
-          <label className="block text-xs font-medium mb-1 text-slate-500">Previous visit</label>
-          <input
-            type="date"
-            value={previousVisitAt}
-            onChange={(e) => setPreviousVisitAt(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={submitting || !consentGiven}
-          className="w-full sm:w-auto rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 disabled:opacity-60 transition-colors"
-        >
-          {submitting ? "Adding..." : "Add patient"}
-        </button>
       </div>
+
+      <p className="text-xs uppercase tracking-wide text-slate-400 font-medium pt-1">Optional details</p>
+      <div>
+        <label className="block text-xs font-medium mb-1 text-slate-500">Location</label>
+        <input
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          placeholder="Andheri"
+          className={inputClass}
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-medium mb-1 text-slate-500">Previous visit</label>
+        <input
+          type="date"
+          value={previousVisitAt}
+          onChange={(e) => setPreviousVisitAt(e.target.value)}
+          className={inputClass}
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-medium mb-1 text-slate-500">Notes</label>
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Any relevant information"
+          rows={2}
+          className={inputClass}
+        />
+      </div>
+
       <label className="flex items-center gap-2 text-xs text-slate-500">
         <input
           type="checkbox"
@@ -147,6 +159,13 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
         Patient has consented to SocioCare storing their details (DPDP Act)
       </label>
       {error && <p className="text-sm text-red-600">{error}</p>}
+      <button
+        type="submit"
+        disabled={submitting || !consentGiven}
+        className="w-full sm:w-auto rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 disabled:opacity-60 transition-colors"
+      >
+        {submitting ? "Adding..." : "Add patient"}
+      </button>
     </form>
   );
 }
