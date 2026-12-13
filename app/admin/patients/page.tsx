@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SearchIcon, XIcon } from "@/components/icons";
 import { adminFetchJson } from "@/lib/adminFetch";
+import { STATUS_LABELS, type TicketStatus } from "@/lib/ticketStatus";
 
 type Visit = {
   ticketId: string;
   date: string;
   number: number;
-  status: string;
+  status: TicketStatus;
   billing: { amount: number; method: string } | null;
   hasPrescription: boolean;
 };
@@ -18,39 +19,57 @@ type Patient = {
   phone: string;
   name: string;
   age: number;
+  gender: "MALE" | "FEMALE" | "OTHER" | null;
   location: string | null;
+  lastVisitDate: string;
   visitCount: number;
   isReturning: boolean;
   visits: Visit[];
 };
 
+const GENDER_LABEL: Record<string, string> = { MALE: "Male", FEMALE: "Female", OTHER: "Other" };
+
+type Filter = "all" | "new" | "returning";
+
 export default function PatientsPage() {
   const [query, setQuery] = useState("");
-  const [patients, setPatients] = useState<Patient[]>([]);
+  const [searchResults, setSearchResults] = useState<Patient[]>([]);
+  const [totalPatients, setTotalPatients] = useState<number | null>(null);
+  const [recent, setRecent] = useState<Patient[]>([]);
+  const [filter, setFilter] = useState<Filter>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+
+  const isSearching = query.trim().length >= 3;
 
   useEffect(() => {
     adminFetchJson<{ role: "RECEPTION" | "DOCTOR" }>("/api/admin/me").then((d) => {
       if (d) setRole(d.role);
     });
+    adminFetchJson<{ totalPatients: number; recent: Patient[] }>("/api/admin/patients/overview").then(
+      (d) => {
+        if (!d) return;
+        setTotalPatients(d.totalPatients);
+        setRecent(d.recent || []);
+      }
+    );
   }, []);
 
   useEffect(() => {
-    if (query.trim().length < 3) {
-      setPatients([]);
+    if (!isSearching) {
+      setSearchResults([]);
       return;
     }
     const t = setTimeout(() => {
       adminFetchJson<{ patients: Patient[] }>(
         `/api/admin/patients/search?q=${encodeURIComponent(query.trim())}`
       ).then((d) => {
-        if (d) setPatients(d.patients || []);
+        if (d) setSearchResults(d.patients || []);
       });
     }, 300);
     return () => clearTimeout(t);
-  }, [query]);
+  }, [query, isSearching]);
 
   async function deletePatient(phone: string) {
     if (!confirm(`Permanently delete all records for ${phone}? This cannot be undone.`)) return;
@@ -62,21 +81,32 @@ export default function PatientsPage() {
     });
     setDeleting(null);
     if (res.ok) {
-      setPatients((list) => list.filter((p) => p.phone !== phone));
+      setSearchResults((list) => list.filter((p) => p.phone !== phone));
+      setRecent((list) => list.filter((p) => p.phone !== phone));
+      setTotalPatients((n) => (n !== null ? n - 1 : n));
     } else {
       const data = await res.json().catch(() => ({}));
       alert(data.error || "Failed to delete.");
     }
   }
 
+  const baseList = isSearching ? searchResults : recent;
+  const patients = baseList.filter((p) => {
+    if (filter === "new") return !p.isReturning;
+    if (filter === "returning") return p.isReturning;
+    return true;
+  });
+
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
       <header>
         <h1 className="text-xl sm:text-2xl font-semibold">Patients</h1>
-        <p className="text-slate-500 text-sm">Search by phone number or name to find visit history.</p>
+        <p className="text-slate-500 text-sm">
+          {totalPatients === null ? "Loading..." : `${totalPatients} patient${totalPatients === 1 ? "" : "s"} registered`}
+        </p>
       </header>
 
-      <div className="sticky top-[52px] sm:top-0 z-10 -mx-4 sm:mx-0 px-4 sm:px-0 py-2 sm:py-0 bg-gradient-to-b from-slate-50 via-slate-50 to-transparent sm:bg-transparent">
+      <div className="sticky top-[52px] sm:top-0 z-10 -mx-4 sm:mx-0 px-4 sm:px-0 py-2 sm:py-0 bg-gradient-to-b from-slate-50 via-slate-50 to-transparent sm:bg-transparent space-y-2">
         <div className="relative">
           <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -97,13 +127,37 @@ export default function PatientsPage() {
             </button>
           )}
         </div>
+        <div className="flex gap-2">
+          {(["all", "new", "returning"] as Filter[]).map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`text-xs font-medium px-3 py-1.5 rounded-full border ${
+                filter === f
+                  ? "bg-brand-600 text-white border-brand-600"
+                  : "bg-white text-slate-500 border-slate-200"
+              }`}
+            >
+              {f === "all" ? "All" : f === "new" ? "New" : "Returning"}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {!isSearching && (
+        <p className="text-xs uppercase tracking-wide text-slate-400 font-medium">Recently active</p>
+      )}
       {query.trim().length > 0 && query.trim().length < 3 && (
         <p className="text-sm text-slate-400 text-center py-6">Type at least 3 characters to search.</p>
       )}
-      {query.trim().length >= 3 && patients.length === 0 && (
+      {isSearching && patients.length === 0 && (
         <p className="text-sm text-slate-400 text-center py-6">No matching patients found.</p>
+      )}
+      {!isSearching && totalPatients === 0 && (
+        <p className="text-sm text-slate-400 text-center py-6">
+          No patients registered yet. Add your first patient or display your registration QR code from
+          the Queue tab.
+        </p>
       )}
 
       <div className="space-y-3">
@@ -126,8 +180,10 @@ export default function PatientsPage() {
                 </p>
                 <p className="text-sm text-slate-500">
                   {p.phone} &middot; Age {p.age}
+                  {p.gender && <> &middot; {GENDER_LABEL[p.gender]}</>}
                   {p.location && <> &middot; {p.location}</>}
                 </p>
+                <p className="text-xs text-slate-400 mt-0.5">Last visit {p.lastVisitDate}</p>
               </div>
               <p className="text-xs text-slate-400">{p.visitCount} visit{p.visitCount !== 1 ? "s" : ""}</p>
             </button>
@@ -140,7 +196,7 @@ export default function PatientsPage() {
                         {v.date} &middot; #{v.number}
                       </p>
                       <p className="text-slate-400 text-xs">
-                        {v.status.replace("_", " ")}
+                        {STATUS_LABELS[v.status]}
                         {v.billing && ` · ₹${v.billing.amount} (${v.billing.method})`}
                       </p>
                     </div>

@@ -13,7 +13,11 @@ export async function GET(req: NextRequest) {
     where: { clinicId },
     orderBy: { date: "desc" },
     take: days,
-    include: { tickets: { select: { phone: true, createdAt: true, status: true } } },
+    include: {
+      tickets: {
+        select: { phone: true, createdAt: true, status: true, billing: { select: { amount: true, method: true } } },
+      },
+    },
   });
 
   // First-ever visit timestamp per phone, scoped to this clinic's own
@@ -32,11 +36,20 @@ export async function GET(req: NextRequest) {
       let newCount = 0;
       let returningCount = 0;
       let noShowCount = 0;
+      let cash = 0;
+      let upi = 0;
+      let pendingCount = 0;
       for (const t of qd.tickets) {
         if (t.status === "NO_SHOW") noShowCount++;
         const first = firstVisitByPhone.get(t.phone);
         if (first && first === t.createdAt.getTime()) newCount++;
         else returningCount++;
+        if (t.billing) {
+          if (t.billing.method === "CASH") cash += t.billing.amount;
+          else upi += t.billing.amount;
+        } else if (t.status === "COMPLETED") {
+          pendingCount++;
+        }
       }
       return {
         date: qd.date,
@@ -44,6 +57,10 @@ export async function GET(req: NextRequest) {
         new: newCount,
         returning: returningCount,
         noShow: noShowCount,
+        cash,
+        upi,
+        collection: cash + upi,
+        pendingCount,
       };
     })
     .sort((a, b) => (a.date < b.date ? -1 : 1));

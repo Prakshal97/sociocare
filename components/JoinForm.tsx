@@ -7,10 +7,11 @@ export default function JoinForm({ date, token }: { date: string; token: string 
   const router = useRouter();
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
   const [previousVisitAt, setPreviousVisitAt] = useState("");
-  const [whatsappOptIn, setWhatsappOptIn] = useState(true);
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -28,6 +29,7 @@ export default function JoinForm({ date, token }: { date: string; token: string 
           token,
           name,
           age,
+          gender: gender || undefined,
           phone,
           location,
           previousVisitAt,
@@ -84,22 +86,38 @@ export default function JoinForm({ date, token }: { date: string; token: string 
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1 text-slate-700" htmlFor="phone">
-            Phone
+          <label className="block text-sm font-medium mb-1 text-slate-700" htmlFor="gender">
+            Gender (optional)
           </label>
-          <input
-            id="phone"
-            required
-            type="tel"
-            inputMode="numeric"
-            pattern="\+?\d{7,15}"
-            title="Enter a valid phone number (digits only)"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ""))}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-            placeholder="9876543210"
-          />
+          <select
+            id="gender"
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+          >
+            <option value="">Prefer not to say</option>
+            <option value="MALE">Male</option>
+            <option value="FEMALE">Female</option>
+            <option value="OTHER">Other</option>
+          </select>
         </div>
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1 text-slate-700" htmlFor="phone">
+          Phone
+        </label>
+        <input
+          id="phone"
+          required
+          type="tel"
+          inputMode="numeric"
+          pattern="\+?\d{7,15}"
+          title="Enter a valid phone number (digits only)"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ""))}
+          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+          placeholder="9876543210"
+        />
       </div>
       <div>
         <label className="block text-sm font-medium mb-1 text-slate-700" htmlFor="location">

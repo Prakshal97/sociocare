@@ -31,6 +31,12 @@ enum BillingMethod {
   UPI
 }
 
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 // One row per tenant clinic on the SocioCare platform. Every other table
 // carries a clinicId and every query in the app is scoped to it — this is
 // the one and only boundary that keeps one clinic's patient data from ever
@@ -95,6 +101,7 @@ model Ticket {
   number          Int
   name            String
   age             Int
+  gender          Gender?
   phone           String
   location        String?
   previousVisitAt DateTime?

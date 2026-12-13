@@ -5,10 +5,11 @@ import { useState } from "react";
 export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
   const [previousVisitAt, setPreviousVisitAt] = useState("");
-  const [whatsappOptIn, setWhatsappOptIn] = useState(true);
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -20,7 +21,16 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
     const res = await fetch("/api/admin/add-patient", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, age, phone, location, previousVisitAt, whatsappOptIn, consentGiven }),
+      body: JSON.stringify({
+        name,
+        age,
+        gender: gender || undefined,
+        phone,
+        location,
+        previousVisitAt,
+        whatsappOptIn,
+        consentGiven,
+      }),
     });
     setSubmitting(false);
     if (!res.ok) {
@@ -30,6 +40,7 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
     }
     setName("");
     setAge("");
+    setGender("");
     setPhone("");
     setLocation("");
     setPreviousVisitAt("");
@@ -62,6 +73,19 @@ export default function AddPatientForm({ onAdded }: { onAdded: () => void }) {
             placeholder="32"
             className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
+        </div>
+        <div className="w-full sm:w-28">
+          <label className="block text-xs font-medium mb-1 text-slate-500">Gender</label>
+          <select
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+          >
+            <option value="">—</option>
+            <option value="MALE">Male</option>
+            <option value="FEMALE">Female</option>
+            <option value="OTHER">Other</option>
+          </select>
         </div>
         <div className="w-full sm:w-36">
           <label className="block text-xs font-medium mb-1 text-slate-500">Phone</label>

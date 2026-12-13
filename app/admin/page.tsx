@@ -6,6 +6,7 @@ import AddPatientForm from "@/components/AddPatientForm";
 import BillingButton from "@/components/BillingButton";
 import { reliableFetch } from "@/lib/reliableFetch";
 import { redirectIfUnauthorized } from "@/lib/adminFetch";
+import { STATUS_LABELS, STATUS_STYLES } from "@/lib/ticketStatus";
 
 type Ticket = {
   id: string;
@@ -29,18 +30,12 @@ type TodayData = {
   billingTotals: { total: number; cash: number; upi: number };
 };
 
-const STATUS_STYLES: Record<Ticket["status"], string> = {
-  WAITING: "bg-amber-100 text-amber-800",
-  CHECKED_IN: "bg-green-100 text-green-700",
-  COMPLETED: "bg-blue-100 text-blue-700",
-  NO_SHOW: "bg-red-100 text-red-700",
-};
-
 export default function AdminDashboard() {
   const [data, setData] = useState<TodayData | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"queue" | "no-show">("queue");
+  const [qrOpen, setQrOpen] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/today", { cache: "no-store" }).catch(() => null);
@@ -83,6 +78,14 @@ export default function AdminDashboard() {
     await reliableFetch(`/api/admin/ticket/${ticketId}/follow-up`, { method: "POST" });
   }
 
+  async function callNext() {
+    const next = data?.tickets
+      .filter((t) => t.status === "WAITING")
+      .sort((a, b) => a.number - b.number)[0];
+    if (!next) return;
+    await updateStatus(next.id, "CHECKED_IN");
+  }
+
   if (error) {
     return <main className="p-4 sm:p-6 text-red-600">{error}</main>;
   }
@@ -106,9 +109,18 @@ export default function AdminDashboard() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-5xl mx-auto flex flex-col gap-6 sm:gap-8">
-      <header className="order-1">
-        <h1 className="text-xl sm:text-2xl font-semibold">Today&apos;s queue</h1>
-        <p className="text-slate-500 text-sm">{data.date}</p>
+      <header className="order-1 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold">Today&apos;s queue</h1>
+          <p className="text-slate-500 text-sm">{data.date}</p>
+        </div>
+        <button
+          onClick={callNext}
+          disabled={waitingCount === 0}
+          className="shrink-0 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 disabled:opacity-40 active:scale-95 transition-transform"
+        >
+          Call next patient
+        </button>
       </header>
 
       <section className="order-2 grid grid-cols-3 gap-2 sm:gap-6">
@@ -180,8 +192,14 @@ export default function AdminDashboard() {
         )}
       </section>
 
-      <section className="order-4 sm:order-3 bg-white rounded-2xl shadow-md p-4 sm:p-5 border border-brand-100">
-        <p className="font-medium mb-3 text-slate-700">Today&apos;s billing</p>
+      <Link
+        href="/admin/reports"
+        className="order-4 sm:order-3 block bg-white rounded-2xl shadow-md p-4 sm:p-5 border border-brand-100 hover:border-brand-300 transition-colors"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <p className="font-medium text-slate-700">Today&apos;s billing</p>
+          <span className="text-xs text-brand-600">View full reports &rarr;</span>
+        </div>
         <div className="grid grid-cols-3 gap-2 sm:gap-6 text-center">
           <div>
             <p className="text-slate-500 text-xs mb-1">Cash</p>
@@ -196,26 +214,37 @@ export default function AdminDashboard() {
             <p className="text-lg sm:text-2xl font-semibold text-brand-700">₹{data.billingTotals.total}</p>
           </div>
         </div>
-      </section>
+      </Link>
 
       <section className="order-5 bg-white rounded-2xl shadow-md p-4 sm:p-5 border border-brand-100">
         <p className="font-medium mb-3 text-slate-700">Add a walk-in patient</p>
         <AddPatientForm onAdded={load} />
       </section>
 
-      <section className="order-6 sm:order-4 bg-white rounded-2xl shadow-md p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 sm:gap-5 border border-brand-100">
-        {qrDataUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={qrDataUrl} alt="Today's queue QR code" className="w-32 h-32 sm:w-40 sm:h-40 shrink-0" />
-        ) : (
-          <div className="w-32 h-32 sm:w-40 sm:h-40 shrink-0 bg-slate-100 rounded-lg animate-pulse" />
-        )}
-        <div className="text-sm text-center sm:text-left">
-          <p className="font-medium mb-1">Today&apos;s join link</p>
-          <p className="text-slate-500 break-all">{data.joinUrl}</p>
-          <p className="text-slate-400 mt-2">
-            Display this QR code at reception. It refreshes automatically every day.
-          </p>
+      <section className="order-6 sm:order-4 bg-white rounded-2xl shadow-md p-4 sm:p-5 border border-brand-100">
+        <button
+          onClick={() => setQrOpen((v) => !v)}
+          className="sm:hidden w-full flex items-center justify-between font-medium text-slate-700"
+        >
+          Patient registration QR code
+          <span className="text-brand-600 text-lg leading-none">{qrOpen ? "−" : "+"}</span>
+        </button>
+        <div
+          className={`${qrOpen ? "flex" : "hidden"} sm:flex flex-col sm:flex-row items-center gap-4 sm:gap-5 mt-3 sm:mt-0`}
+        >
+          {qrDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qrDataUrl} alt="Today's queue QR code" className="w-32 h-32 sm:w-40 sm:h-40 shrink-0" />
+          ) : (
+            <div className="w-32 h-32 sm:w-40 sm:h-40 shrink-0 bg-slate-100 rounded-lg animate-pulse" />
+          )}
+          <div className="text-sm text-center sm:text-left">
+            <p className="font-medium mb-1">Today&apos;s join link</p>
+            <p className="text-slate-500 break-all">{data.joinUrl}</p>
+            <p className="text-slate-400 mt-2">
+              Display this QR code at reception. It refreshes automatically every day.
+            </p>
+          </div>
         </div>
       </section>
     </main>
@@ -269,12 +298,12 @@ function ActionButtons({
           disabled={ticket.status === "CHECKED_IN"}
           className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-green-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
         >
-          Checked-in
+          In consultation
         </button>
         <button
           onClick={() => updateStatus(ticket.id, "COMPLETED")}
           disabled={ticket.status === "COMPLETED"}
-          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-slate-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
+          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-blue-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
         >
           Completed
         </button>
@@ -338,7 +367,7 @@ function TicketList({
                 <span className="text-slate-700">{t.name}</span>
               </div>
               <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[t.status]}`}>
-                {t.status.replace("_", " ")}
+                {STATUS_LABELS[t.status]}
               </span>
             </div>
             <div className="text-sm text-slate-500">
@@ -382,7 +411,7 @@ function TicketList({
               </td>
               <td className="p-3">
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[t.status]}`}>
-                  {t.status.replace("_", " ")}
+                  {STATUS_LABELS[t.status]}
                 </span>
               </td>
               <td className="p-3">

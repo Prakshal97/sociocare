@@ -9,6 +9,7 @@ const bodySchema = z.object({
   token: z.string(),
   name: z.string().trim().min(1).max(100),
   age: z.coerce.number().int().min(0).max(130),
+  gender: z.enum(["MALE", "FEMALE", "OTHER"]).optional(),
   phone: z
     .string()
     .trim()
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please fill in all fields correctly." }, { status: 400 });
   }
-  const { date, token, name, age, phone, location, previousVisitAt, whatsappOptIn, consentGiven } =
+  const { date, token, name, age, gender, phone, location, previousVisitAt, whatsappOptIn, consentGiven } =
     parsed.data;
 
   if (!consentGiven) {
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
       number,
       name,
       age,
+      gender: gender || null,
       phone,
       location: location || null,
       previousVisitAt: previousVisitAt ? new Date(previousVisitAt) : null,

@@ -2,13 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { sessionFromHeaders } from "@/lib/session";
-
-function csvEscape(value: string): string {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
+import { csvEscape } from "@/lib/csv";
 
 export async function GET(req: NextRequest) {
   const session = sessionFromHeaders(req.headers);

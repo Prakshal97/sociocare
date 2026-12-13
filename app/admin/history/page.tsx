@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { adminFetchJson } from "@/lib/adminFetch";
+import { STATUS_LABELS, type TicketStatus } from "@/lib/ticketStatus";
 
 type Ticket = {
   id: string;
@@ -10,7 +11,7 @@ type Ticket = {
   age: number;
   phone: string;
   location: string | null;
-  status: string;
+  status: TicketStatus;
   billing: { amount: number; method: string } | null;
 };
 
@@ -70,6 +71,21 @@ export default function HistoryPage() {
         )}
       </div>
 
+      {role === "DOCTOR" && (
+        <div className="bg-white rounded-2xl shadow-sm border border-brand-100 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <p className="font-medium text-slate-700 text-sm">Full data backup</p>
+            <p className="text-xs text-slate-400">Download every patient record your clinic has ever stored, as one CSV.</p>
+          </div>
+          <a
+            href="/api/admin/export-all"
+            className="shrink-0 text-sm px-3 py-2.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-center transition-colors"
+          >
+            Export all data
+          </a>
+        </div>
+      )}
+
       <section className="bg-white rounded-2xl shadow-md overflow-hidden border border-brand-100">
         {tickets.length === 0 ? (
           <p className="p-6 text-center text-slate-400 text-sm">No data for this day.</p>
@@ -95,7 +111,7 @@ export default function HistoryPage() {
                     )}
                   </div>
                   <span className="text-xs font-medium text-slate-500">
-                    {t.status.replace("_", " ")}
+                    {STATUS_LABELS[t.status]}
                   </span>
                 </li>
               ))}
@@ -122,7 +138,7 @@ export default function HistoryPage() {
                     <td className="p-3">{t.age}</td>
                     <td className="p-3">{t.phone}</td>
                     <td className="p-3">{t.location || "—"}</td>
-                    <td className="p-3">{t.status.replace("_", " ")}</td>
+                    <td className="p-3">{STATUS_LABELS[t.status]}</td>
                     <td className="p-3">
                       {t.billing ? `₹${t.billing.amount} (${t.billing.method})` : "—"}
                     </td>

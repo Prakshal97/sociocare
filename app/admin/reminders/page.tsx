@@ -47,8 +47,8 @@ export default function RemindersPage() {
             cost.
           </p>
           <p className="text-xs text-brand-100">
-            Ask your SocioKraft contact to enable this, or add WhatsApp Business API credentials in
-            Settings.
+            Contact SocioKraft to set up your clinic&apos;s WhatsApp number — this is configured for you,
+            not from Settings.
           </p>
         </section>
       )}
