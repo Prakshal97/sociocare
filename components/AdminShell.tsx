@@ -16,6 +16,7 @@ import {
   LockIcon,
   CalendarIcon,
   BrandMark,
+  FullLogo,
 } from "@/components/icons";
 import { onPendingCountChange, clearPendingQueue } from "@/lib/reliableFetch";
 import { rememberClinicSlug, getRememberedClinicSlug } from "@/lib/adminFetch";
@@ -109,16 +110,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {/* Desktop sidebar */}
       <aside className="hidden sm:flex sm:flex-col w-60 shrink-0 bg-white border-r border-brand-100 min-h-screen">
         <div className="p-5 border-b border-brand-100">
-          <div className="flex items-center gap-2">
-            <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0">
-              <BrandMark className="w-12 h-12" />
-            </div>
-            <div>
-              <p className="font-semibold text-slate-900 leading-tight">SocioCare</p>
-              <p className="text-[10px] uppercase tracking-wide text-brand-600 font-medium leading-tight">
-                By SocioKraft
-              </p>
-            </div>
+          <div className="flex items-center">
+            <FullLogo className="h-11 w-auto" />
           </div>
           <div className="mt-4 pt-4 border-t border-dashed border-brand-200">
             {clinicName ? (

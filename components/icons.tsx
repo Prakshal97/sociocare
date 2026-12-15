@@ -11,6 +11,16 @@ export function BrandMark({ className }: { className?: string }) {
   return <img src="/icons/icon-512.png" alt="" className={`${className ?? ""} object-cover`} />;
 }
 
+/**
+ * The full SocioCare lockup (icon + "Sociocare" wordmark), cropped straight
+ * from the supplied logo file. Used where there's room for the whole thing,
+ * e.g. the sidebar header, instead of the icon mark alone plus hand-set text.
+ */
+export function FullLogo({ className }: { className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/icons/logo-full.png" alt="SocioCare" className={className} />;
+}
+
 export function QueueIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className={className}>
