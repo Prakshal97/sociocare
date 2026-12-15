@@ -290,27 +290,35 @@ function ActionButtons({
   reload: () => void;
   layout: "grid" | "flex";
 }) {
+  // The current status is shown solid/bold (it's a fact); the other two are
+  // muted but still clickable, as a manual correction tool for a misclick —
+  // not a second "active" state alongside the real one.
+  const statusButtonClass = (isCurrent: boolean, solid: string) =>
+    `text-xs sm:text-sm py-2.5 px-2 rounded-lg font-medium active:scale-95 transition-transform ${
+      isCurrent ? `${solid} text-white` : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+    }`;
+
   return (
     <div className="space-y-2">
       <div className={layout === "grid" ? "grid grid-cols-3 gap-2" : "flex gap-2"}>
         <button
           onClick={() => updateStatus(ticket.id, "CHECKED_IN")}
           disabled={ticket.status === "CHECKED_IN"}
-          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-green-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
+          className={statusButtonClass(ticket.status === "CHECKED_IN", "bg-green-600")}
         >
           In consultation
         </button>
         <button
           onClick={() => updateStatus(ticket.id, "COMPLETED")}
           disabled={ticket.status === "COMPLETED"}
-          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-blue-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
+          className={statusButtonClass(ticket.status === "COMPLETED", "bg-blue-600")}
         >
           Completed
         </button>
         <button
           onClick={() => updateStatus(ticket.id, "NO_SHOW")}
           disabled={ticket.status === "NO_SHOW"}
-          className="text-xs sm:text-sm py-2.5 px-2 rounded-lg bg-red-600 text-white font-medium disabled:opacity-40 active:scale-95 transition-transform"
+          className={statusButtonClass(ticket.status === "NO_SHOW", "bg-red-600")}
         >
           No-show
         </button>
