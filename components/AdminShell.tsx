@@ -110,8 +110,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <aside className="hidden sm:flex sm:flex-col w-60 shrink-0 bg-white border-r border-brand-100 min-h-screen">
         <div className="p-5 border-b border-brand-100">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center">
-              <BrandMark className="w-5 h-5" markColor="white" />
+            <div className="w-8 h-8 rounded-lg overflow-hidden">
+              <BrandMark className="w-8 h-8" />
             </div>
             <div>
               <p className="font-semibold text-slate-900 leading-tight">SocioCare</p>
@@ -215,8 +215,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 className="w-7 h-7 shrink-0 rounded-lg object-contain border border-slate-100 bg-white"
               />
             ) : (
-              <div className="w-7 h-7 shrink-0 rounded-lg bg-brand-600 flex items-center justify-center">
-                <BrandMark className="w-4 h-4" markColor="white" />
+              <div className="w-7 h-7 shrink-0 rounded-lg overflow-hidden">
+                <BrandMark className="w-7 h-7" />
               </div>
             )}
             <div className="min-w-0">

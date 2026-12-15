@@ -94,8 +94,8 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
           className="mx-auto w-12 h-12 rounded-xl object-contain border border-slate-100"
         />
       ) : (
-        <div className="mx-auto w-12 h-12 rounded-xl bg-brand-600 flex items-center justify-center">
-          <BrandMark className="w-7 h-7" markColor="white" />
+        <div className="mx-auto w-12 h-12 rounded-xl overflow-hidden">
+          <BrandMark className="w-12 h-12" />
         </div>
       )}
       <div className="text-center">

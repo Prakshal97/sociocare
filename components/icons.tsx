@@ -3,30 +3,15 @@
 type IconProps = { className?: string };
 
 /**
- * SocioCare's brand mark — a heart with a medical-cross cutout, built from
- * two circles + a tapering wedge (same construction as the generated app
- * icons in public/icons/ and app/icon.png, kept in sync by eye). Used as the
- * white glyph inside the existing teal chip wherever the app previously
- * showed a plain "S" — the chip's background color shows through the cross.
+ * SocioCare's brand mark — a two-tone (teal + green) heart with a medical
+ * cross cutout, on its own gradient tile. This is the same artwork used for
+ * the app icon/favicon (public/icons/icon-512.png), so it's rendered here as
+ * an image rather than redrawn in SVG, to guarantee the in-app chips and the
+ * installed-app icon always match exactly.
  */
-export function BrandMark({
-  className,
-  markColor = "currentColor",
-  holeColor = "#0d9488",
-}: {
-  className?: string;
-  markColor?: string;
-  holeColor?: string;
-}) {
-  return (
-    <svg viewBox="0 0 100 100" className={className}>
-      <ellipse cx="34" cy="36" rx="24" ry="24" fill={markColor} />
-      <ellipse cx="66" cy="36" rx="24" ry="24" fill={markColor} />
-      <polygon points="13,38 50,93 87,38" fill={markColor} />
-      <rect x="44" y="24.5" width="12" height="29" rx="5.4" fill={holeColor} />
-      <rect x="35.5" y="33" width="29" height="12" rx="5.4" fill={holeColor} />
-    </svg>
-  );
+export function BrandMark({ className }: { className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/icons/icon-512.png" alt="" className={`${className ?? ""} object-cover`} />;
 }
 
 export function QueueIcon({ className }: IconProps) {
