@@ -15,6 +15,15 @@ type Visit = {
   hasPrescription: boolean;
 };
 
+type Medicine = { name: string; dosage: string; frequency: string; duration: string; instructions: string };
+type PrescriptionPreview = {
+  diagnosis: string | null;
+  notes: string | null;
+  medicines: Medicine[];
+  followUpDate: string | null;
+  photoDataUrl: string | null;
+};
+
 type Patient = {
   phone: string;
   name: string;
@@ -61,6 +70,23 @@ export default function PatientsPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [role, setRole] = useState<"RECEPTION" | "DOCTOR" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [openRx, setOpenRx] = useState<string | null>(null);
+  const [rxPreviews, setRxPreviews] = useState<Record<string, PrescriptionPreview | null | "loading">>({});
+
+  function toggleRx(ticketId: string) {
+    if (openRx === ticketId) {
+      setOpenRx(null);
+      return;
+    }
+    setOpenRx(ticketId);
+    if (rxPreviews[ticketId] !== undefined) return;
+    setRxPreviews((m) => ({ ...m, [ticketId]: "loading" }));
+    adminFetchJson<{ prescription: PrescriptionPreview | null }>(
+      `/api/admin/ticket/${ticketId}/prescription`
+    ).then((d) => {
+      setRxPreviews((m) => ({ ...m, [ticketId]: d?.prescription ?? null }));
+    });
+  }
 
   const isSearching = query.trim().length >= 3;
 
@@ -227,33 +253,105 @@ export default function PatientsPage() {
             </button>
             {expanded === p.phone && (
               <div className="border-t border-slate-100 divide-y divide-slate-100">
-                {p.visits.map((v, i) => (
+                {p.visits.map((v, i) => {
+                  const preview = rxPreviews[v.ticketId];
+                  return (
                   <div key={v.ticketId} className="p-4 flex items-start gap-3 text-sm">
                     <div className="flex flex-col items-center pt-1 shrink-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-brand-500" />
                       {i < p.visits.length - 1 && <span className="w-px flex-1 bg-slate-200 mt-1" />}
                     </div>
-                    <div className="flex-1 flex items-center justify-between min-w-0">
-                      <div>
-                        <p className="font-medium">
-                          {v.date} &middot; #{v.number}
-                        </p>
-                        <p className="text-slate-400 text-xs">
-                          {STATUS_LABELS[v.status]}
-                          {v.billing && ` · ₹${v.billing.amount} (${v.billing.method})`}
-                        </p>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">
+                            {v.date} &middot; #{v.number}
+                          </p>
+                          <p className="text-slate-400 text-xs">
+                            {STATUS_LABELS[v.status]}
+                            {v.billing && ` · ₹${v.billing.amount} (${v.billing.method})`}
+                          </p>
+                        </div>
+                        {v.hasPrescription && (
+                          <button
+                            type="button"
+                            onClick={() => toggleRx(v.ticketId)}
+                            className="text-xs text-brand-700 underline underline-offset-2 shrink-0"
+                          >
+                            {openRx === v.ticketId ? "Hide Rx" : "View Rx"}
+                          </button>
+                        )}
                       </div>
-                      {v.hasPrescription && (
-                        <Link
-                          href={`/admin/ticket/${v.ticketId}/prescription`}
-                          className="text-xs text-brand-700 underline underline-offset-2 shrink-0"
-                        >
-                          View Rx
-                        </Link>
+                      {openRx === v.ticketId && (
+                        <div className="mt-2 bg-slate-50 rounded-lg p-3 space-y-2">
+                          {preview === "loading" || preview === undefined ? (
+                            <p className="text-xs text-slate-400">Loading...</p>
+                          ) : preview === null ? (
+                            <p className="text-xs text-slate-400">No prescription details found.</p>
+                          ) : (
+                            <>
+                              {preview.diagnosis && (
+                                <p className="text-xs">
+                                  <span className="text-slate-400">Diagnosis:</span>{" "}
+                                  <span className="font-medium">{preview.diagnosis}</span>
+                                </p>
+                              )}
+                              {preview.medicines.length > 0 && (
+                                <ul className="text-xs space-y-1">
+                                  {preview.medicines.map((m, mi) => (
+                                    <li key={mi}>
+                                      <span className="font-medium">{m.name}</span>
+                                      {[m.dosage, m.frequency, m.duration].filter(Boolean).length > 0 && (
+                                        <span className="text-slate-500">
+                                          {" "}
+                                          — {[m.dosage, m.frequency, m.duration].filter(Boolean).join(", ")}
+                                        </span>
+                                      )}
+                                      {m.instructions && (
+                                        <span className="text-slate-400"> ({m.instructions})</span>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              {preview.notes && (
+                                <p className="text-xs">
+                                  <span className="text-slate-400">Notes:</span> {preview.notes}
+                                </p>
+                              )}
+                              {preview.followUpDate && (
+                                <p className="text-xs text-slate-400">
+                                  Follow-up: {new Date(preview.followUpDate).toLocaleDateString()}
+                                </p>
+                              )}
+                              {preview.photoDataUrl && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={preview.photoDataUrl}
+                                  alt="Scanned prescription"
+                                  className="max-h-28 rounded-lg border border-slate-200"
+                                />
+                              )}
+                              {!preview.diagnosis &&
+                                preview.medicines.length === 0 &&
+                                !preview.notes &&
+                                !preview.photoDataUrl && (
+                                  <p className="text-xs text-slate-400">No prescription details found.</p>
+                                )}
+                              <Link
+                                href={`/admin/ticket/${v.ticketId}/prescription`}
+                                className="inline-block text-xs text-brand-700 underline underline-offset-2"
+                              >
+                                Edit prescription &rarr;
+                              </Link>
+                            </>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
                 {role === "DOCTOR" && (
                   <div className="p-4">
                     <button
