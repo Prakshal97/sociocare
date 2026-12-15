@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { EyeIcon, EyeOffIcon, BrandMark } from "@/components/icons";
+import { EyeIcon, EyeOffIcon, FullLogo } from "@/components/icons";
 import { clearOfflineCache } from "@/components/OfflineSupport";
 import { clearPendingQueue } from "@/lib/reliableFetch";
 
@@ -94,9 +94,7 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
           className="mx-auto w-12 h-12 rounded-xl object-contain border border-slate-100"
         />
       ) : (
-        <div className="mx-auto w-12 h-12 rounded-xl overflow-hidden">
-          <BrandMark className="w-12 h-12" />
-        </div>
+        <FullLogo className="h-12 w-auto mx-auto" />
       )}
       <div className="text-center">
         <h1 className="text-xl font-semibold">{clinicName || "..."}</h1>
