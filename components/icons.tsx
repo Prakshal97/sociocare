@@ -3,15 +3,16 @@
 type IconProps = { className?: string };
 
 /**
- * SocioCare's brand mark — a two-tone (teal + green) heart with a medical
- * cross cutout, on its own gradient tile. This is the same artwork used for
- * the app icon/favicon (public/icons/icon-512.png), so it's rendered here as
- * an image rather than redrawn in SVG, to guarantee the in-app chips and the
- * installed-app icon always match exactly.
+ * SocioCare's brand mark for small in-app chips (sidebar, mobile header,
+ * login pages — all 28-56px). Uses a single-tone simplified version of the
+ * real logo: the full two-tone artwork (public/icons/icon-512.png, used for
+ * the PWA install icon) has too much fine detail to stay legible once
+ * downscaled this far, so this is a bolder silhouette of the same heart +
+ * medical-cross mark that holds up at favicon/chip sizes.
  */
 export function BrandMark({ className }: { className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/icons/icon-512.png" alt="" className={`${className ?? ""} object-cover`} />;
+  return <img src="/icons/mark-simple.png" alt="" className={`${className ?? ""} object-cover`} />;
 }
 
 export function QueueIcon({ className }: IconProps) {
