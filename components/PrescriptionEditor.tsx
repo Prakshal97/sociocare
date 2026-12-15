@@ -36,6 +36,8 @@ export default function PrescriptionEditor({
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [templateName, setTemplateName] = useState("");
+  const [knownMedicines, setKnownMedicines] = useState<string[]>([]);
+  const [suggestFor, setSuggestFor] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const canEdit = role === "DOCTOR";
@@ -45,8 +47,10 @@ export default function PrescriptionEditor({
       adminFetchJson<{ prescription: PrescriptionData | null }>(`/api/admin/ticket/${ticketId}/prescription`),
       adminFetchJson<{ templates: Template[] }>(`/api/admin/prescription-templates`),
       adminFetchJson<{ role: "RECEPTION" | "DOCTOR" }>(`/api/admin/me`),
-    ]).then(([p, t, me]) => {
+      adminFetchJson<{ medicines: string[] }>(`/api/admin/medicines`),
+    ]).then(([p, t, me, meds]) => {
       if (!p || !t || !me) return;
+      setKnownMedicines(meds?.medicines || []);
       if (p.prescription) {
         setDiagnosis(p.prescription.diagnosis || "");
         setNotes(p.prescription.notes || "");
@@ -166,16 +170,48 @@ export default function PrescriptionEditor({
 
       <div className="space-y-3">
         <p className="text-xs font-medium text-slate-500">Medicines</p>
-        {medicines.map((m, i) => (
+        {medicines.map((m, i) => {
+          const query = m.name.trim().toLowerCase();
+          const suggestions =
+            query.length > 0
+              ? knownMedicines
+                  .filter((name) => name.toLowerCase().startsWith(query) && name.toLowerCase() !== query)
+                  .slice(0, 6)
+              : [];
+          return (
           <div key={i} className="bg-slate-50 rounded-lg p-3 space-y-2">
             <div className="flex gap-1">
-              <input
-                value={m.name}
-                disabled={!canEdit}
-                onChange={(e) => updateMedicine(i, "name", e.target.value)}
-                placeholder="Medicine name"
-                className="flex-1 rounded border border-slate-300 px-2.5 py-2 text-base sm:text-sm disabled:bg-slate-100"
-              />
+              <div className="relative flex-1">
+                <input
+                  value={m.name}
+                  disabled={!canEdit}
+                  onChange={(e) => updateMedicine(i, "name", e.target.value)}
+                  onFocus={() => setSuggestFor(i)}
+                  onBlur={() => setTimeout(() => setSuggestFor((cur) => (cur === i ? null : cur)), 150)}
+                  placeholder="Medicine name"
+                  autoComplete="off"
+                  className="w-full rounded border border-slate-300 px-2.5 py-2 text-base sm:text-sm disabled:bg-slate-100"
+                />
+                {canEdit && suggestFor === i && suggestions.length > 0 && (
+                  <ul className="absolute z-10 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
+                    {suggestions.map((name) => (
+                      <li key={name}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            updateMedicine(i, "name", name);
+                            setSuggestFor(null);
+                          }}
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-brand-50"
+                        >
+                          {name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               {canEdit && (
                 <button
                   type="button"
@@ -218,7 +254,8 @@ export default function PrescriptionEditor({
               className="w-full rounded border border-slate-300 px-2.5 py-2 text-base sm:text-sm disabled:bg-slate-100"
             />
           </div>
-        ))}
+          );
+        })}
         {canEdit && (
           <button
             type="button"
