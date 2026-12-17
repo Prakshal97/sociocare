@@ -6,19 +6,22 @@ import { EyeIcon, EyeOffIcon, FullLogo } from "@/components/icons";
 import { clearOfflineCache } from "@/components/OfflineSupport";
 import { clearPendingQueue } from "@/lib/reliableFetch";
 
-export default function AdminLoginForm({ slug }: { slug: string }) {
+export default function AdminLoginForm({ slug }: { slug?: string }) {
+  const global = !slug;
   const router = useRouter();
   const searchParams = useSearchParams();
   const [clinicName, setClinicName] = useState<string | null>(null);
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [suspended, setSuspended] = useState(false);
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    if (!slug) return;
     fetch(`/api/clinic/${slug}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
@@ -36,7 +39,7 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug, password }),
+      body: JSON.stringify({ slug: global ? username.trim().toLowerCase() : slug, password }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -86,7 +89,7 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-6 space-y-4 border border-brand-100">
-      {logoDataUrl ? (
+      {!global && logoDataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={logoDataUrl}
@@ -97,11 +100,29 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
         <FullLogo className="h-12 w-auto mx-auto" />
       )}
       <div className="text-center">
-        <h1 className="text-xl font-semibold">{clinicName || "..."}</h1>
+        <h1 className="text-xl font-semibold">{global ? "Staff login" : clinicName || "..."}</h1>
         <p className="text-xs uppercase tracking-wide text-brand-600 font-medium mt-0.5">
-          Staff login &middot; SocioCare by SocioKraft
+          {global ? "SocioCare by SocioKraft" : "Staff login · SocioCare by SocioKraft"}
         </p>
       </div>
+      {global && (
+        <div>
+          <label className="block text-sm font-medium mb-1" htmlFor="username">
+            Username
+          </label>
+          <input
+            id="username"
+            type="text"
+            required
+            autoFocus
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+          />
+        </div>
+      )}
       <div>
         <label className="block text-sm font-medium mb-1" htmlFor="password">
           Password
@@ -111,7 +132,7 @@ export default function AdminLoginForm({ slug }: { slug: string }) {
             id="password"
             type={showPassword ? "text" : "password"}
             required
-            autoFocus
+            autoFocus={!global}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-11 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"

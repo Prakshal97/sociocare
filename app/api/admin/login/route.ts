@@ -5,7 +5,7 @@ import { createSessionToken, SESSION_COOKIE, SESSION_TTL_MS, type Role } from "@
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
+  const slug = typeof body?.slug === "string" ? body.slug.trim().toLowerCase() : "";
   const password = body?.password;
 
   if (!slug || typeof password !== "string" || !password) {
